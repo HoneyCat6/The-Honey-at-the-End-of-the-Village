@@ -26,12 +26,18 @@ export function readSlot(storage: Storage, slot: number): Slot {
   return save ? { kind: 'saved', save } : { kind: 'broken' };
 }
 
+/** The previous save is kept as it was before the first write in a newer format (PRD 9.3). */
+function isOlder(json: string | null): boolean {
+  return json !== null && attempt(() => (JSON.parse(json) as { version?: unknown }).version === 1, false);
+}
+
 /** Returns false when the browser refused to save. A save that cannot be read is kept as a copy. */
 export function writeSlot(storage: Storage, slot: number, json: string): boolean {
   return attempt(() => {
     if (readSlot(storage, slot).kind === 'broken') {
       storage.setItem(`${slotKey(slot)}.broken`, storage.getItem(slotKey(slot))!);
     }
+    if (isOlder(storage.getItem(slotKey(slot)))) storage.setItem(`${slotKey(slot)}.old`, storage.getItem(slotKey(slot))!);
     storage.setItem(slotKey(slot), json);
     storage.setItem(currentKey, String(slot));
     return true;

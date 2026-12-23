@@ -8,3 +8,10 @@ export function nextRandom(rng: number): { value: number; rng: number } {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return { value: ((t ^ (t >>> 14)) >>> 0) / 2 ** 32, rng: next };
 }
+
+/** One roll from 0 up to 1, moving the game's own randomness on. */
+export function roll(state: { rng: number }): number {
+  const next = nextRandom(state.rng);
+  state.rng = next.rng;
+  return next.value;
+}

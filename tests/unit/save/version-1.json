@@ -1,0 +1,83 @@
+{
+ "version": 1,
+ "settings": {
+  "relaxed": true
+ },
+ "seed": 42,
+ "rng": 42,
+ "player": {
+  "x": 0,
+  "z": -7.5,
+  "energy": 94
+ },
+ "clock": {
+  "day": 2,
+  "minute": 360
+ },
+ "money": 70,
+ "plants": [
+  {
+   "kind": "airMata",
+   "x": 1,
+   "z": -3,
+   "id": 1,
+   "age": 3,
+   "watered": false
+  },
+  {
+   "kind": "belimbing",
+   "x": 0,
+   "z": -2,
+   "id": 2,
+   "age": 4,
+   "watered": false
+  },
+  {
+   "kind": "belimbing",
+   "x": -1,
+   "z": -3,
+   "id": 3,
+   "age": 4,
+   "watered": false
+  },
+  {
+   "id": 4,
+   "kind": "airMata",
+   "x": -3,
+   "z": -7,
+   "age": 1,
+   "watered": false
+  }
+ ],
+ "hives": [
+  {
+   "x": 0,
+   "z": -3,
+   "strength": 2.25,
+   "storedMl": 45,
+   "id": 1,
+   "takenTodayMl": 80,
+   "sources": {
+    "airMata": 7.199999999999999,
+    "belimbing": 21.599999999999998
+   }
+  }
+ ],
+ "bottles": [],
+ "leftovers": [
+  {
+   "type": "campur",
+   "grade": "A",
+   "ml": 5
+  },
+  {
+   "type": "belimbing",
+   "grade": "B",
+   "ml": 80
+  }
+ ],
+ "box": [],
+ "story": {
+  "chapter": 1
+ }
+}

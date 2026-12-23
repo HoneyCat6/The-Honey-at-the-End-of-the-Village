@@ -28,6 +28,11 @@ export const palette = {
   violet: '#9A62C0',
   white: '#FFFDF6',
   lamp: '#FFD98A',
+  ash: '#8C8274',
+  ashDark: '#6F665B',
+  schoolBlue: '#6FA3C7',
+  swamp: '#5C8A6A',
+  bear: '#2E2622',
 } as const;
 
 export const view = {
@@ -52,11 +57,26 @@ export const view = {
   shadowReach: 16,
   playerHeight: 1.4,
   uiUpdatesPerSecond: 10,
-  toastSeconds: 4,
+  /** Messages stay this long, and longer when there is more to read. */
+  toastSeconds: 3,
+  lettersPerSecond: 25,
   /** Holding a finger still on a hive this long shows its range. */
   holdMs: 300,
   joystickRadius: 56,
-  bees: { most: 300, perStrength: 6, secondsPerTrip: 5 },
+  bees: { most: 210, perStrength: 6, secondsPerTrip: 5 },
+  /** Wild bees around the mother tree after the finale. They share the limit of 300. */
+  wildBees: 90,
+  rainDrops: 260,
+  /** The last night is as dark as this time of day, whatever the clock says. */
+  finaleMinute: 1290,
+  /** Colour at the start, and how much each returning family brings back (PRD 8). */
+  saturation: { start: 0.5, perFamily: 0.1 },
+} as const;
+
+/** Choices for the player's look. The save keeps only the place in each list. */
+export const lookColors = {
+  skin: ['#E8B98C', '#C98F62', '#A06A43', '#7A4C30'],
+  shirt: ['#E9A23B', '#1F5F5B', '#D9485F', '#4F7FB8', '#8E5FB0', '#FBF3DF'],
 } as const;
 
 interface Light {

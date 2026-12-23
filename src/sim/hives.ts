@@ -1,14 +1,18 @@
 import type { PlantKind } from '../data/rules.ts';
-import { chapterRules, hiveRules } from '../data/rules.ts';
+import { hiveRules, perkRules, shopRules } from '../data/rules.ts';
+import { hasPerk } from './friends.ts';
 import { nectarTonight } from './plants.ts';
 import type { GameState, Hive, Result } from './state.ts';
-import { done, EPSILON, isTileUsed, nextId, refuse } from './state.ts';
+import { done, emptyHive, EPSILON, inGrove, isTileUsed, limits, nextId, refuse } from './state.ts';
 import type { Today } from './time.ts';
 
 /** Strength in formulas is rounded down; growth keeps the fraction (PRD 6.9). */
 export const wholeStrength = (hive: Hive): number => Math.floor(hive.strength);
 export const nectarCapacity = (hive: Hive): number => wholeStrength(hive) * hiveRules.nectarPerStrength;
-export const storageLimitMl = (hive: Hive): number => wholeStrength(hive) * hiveRules.storageMlPerStrength;
+export const storageLimitMl = (hive: Hive): number =>
+  wholeStrength(hive) * hiveRules.storageMlPerStrength * (hive.roomy ? shopRules.roomy.storage : 1);
+export const hiveCost = (state: GameState): number =>
+  hiveRules.newHiveCost - (hasPerk(state, 'ravi') ? perkRules.ravi.hiveDiscount : 0);
 
 export const inRange = (hive: { x: number; z: number }, plant: { x: number; z: number }): boolean =>
   (hive.x - plant.x) ** 2 + (hive.z - plant.z) ** 2 <= hiveRules.range ** 2;
@@ -58,6 +62,10 @@ export function storeHoney({ hive, sources, used }: Forage): void {
 
 /** Step 5: a hive that filled enough of its capacity grows, even if its storage was full. */
 export function growHive({ hive, used }: Forage): void {
+  if (hive.slowed) {
+    hive.slowed = false; // last night's gecko costs one night of growth
+    return;
+  }
   if (used < nectarCapacity(hive) * hiveRules.growthNeedsFill - EPSILON) return;
   hive.strength = Math.min(hiveRules.maxStrength, hive.strength + hiveRules.growth);
 }
@@ -66,13 +74,14 @@ export function growHive({ hive, used }: Forage): void {
 export function splitHive(state: GameState, parentId: number, x: number, z: number): Result {
   const parent = state.hives.find(({ id }) => id === parentId);
   if (!parent) return refuse('not-found');
-  if (state.hives.length >= chapterRules[state.story.chapter]!.hives) return refuse('limit');
+  if (state.hives.length >= limits(state).hives) return refuse('limit');
   if (parent.strength < hiveRules.splitNeedsStrength) return refuse('too-weak');
-  if (isTileUsed(state, x, z)) return refuse('occupied');
-  if (state.money < hiveRules.newHiveCost) return refuse('no-money');
-  state.money -= hiveRules.newHiveCost;
+  // The clearing belongs to the wild bees.
+  if (isTileUsed(state, x, z) || inGrove({ x, z })) return refuse('occupied');
+  if (state.money < hiveCost(state)) return refuse('no-money');
+  state.money -= hiveCost(state);
   parent.strength -= hiveRules.splitLoss;
-  state.hives.push({ id: nextId(state.hives), x, z, strength: hiveRules.newHiveStrength, storedMl: 0, takenTodayMl: 0, sources: {} });
+  state.hives.push({ id: nextId(state.hives), x, z, strength: hiveRules.newHiveStrength, storedMl: 0, ...emptyHive() });
   return done;
 }
 

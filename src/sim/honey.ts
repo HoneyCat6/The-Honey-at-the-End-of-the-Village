@@ -1,5 +1,6 @@
 import type { Grade, PlantKind, SeasonId } from '../data/rules.ts';
-import { energyRules, hiveRules, honeyRules, priceRules, seasonRules } from '../data/rules.ts';
+import { energyRules, hiveRules, honeyRules, perkRules, priceRules, seasonRules } from '../data/rules.ts';
+import { hasPerk } from './friends.ts';
 import { nectarCapacity, scaleSources, storageLimitMl } from './hives.ts';
 import type { Bottles, GameState, Hive, HoneyType, Result } from './state.ts';
 import { done, EPSILON, refuse, toSen } from './state.ts';
@@ -41,11 +42,12 @@ export function harvest(
   const hive = state.hives.find(({ id }) => id === hiveId);
   if (!hive) return refuse('not-found');
   if (!(ml > 0 && ml <= hive.storedMl + EPSILON)) return refuse('not-enough-honey');
-  if (state.player.energy < energyRules.harvest) return refuse('no-energy');
+  const energy = energyRules.harvest - (hasPerk(state, 'suria') ? perkRules.suria.harvestEnergy : 0);
+  if (state.player.energy < energy) return refuse('no-energy');
   const tooMuch = ml > safeHarvestMl(hive) + EPSILON;
   if (tooMuch && !confirmed) return refuse('over-harvest');
 
-  state.player.energy -= energyRules.harvest;
+  state.player.energy -= energy;
   hive.takenTodayMl += ml;
   const type = honeyType(hive.sources); // decided before anything is taken
   const left = hive.storedMl - ml;
@@ -68,7 +70,9 @@ function fillBottles(state: GameState, type: HoneyType, grade: Grade, ml: number
   const rest = total - count * honeyRules.bottleMl;
   state.leftovers = state.leftovers.filter((item) => item.type !== type || item.grade !== grade);
   if (rest > EPSILON) state.leftovers.push({ type, grade, ml: rest });
-  if (count > 0) addBottles(state.bottles, { type, grade, count });
+  if (count === 0) return;
+  addBottles(state.bottles, { type, grade, count });
+  if (!state.stats.types.includes(type)) state.stats.types.push(type);
 }
 
 function addBottles(list: Bottles[], added: Bottles): void {
@@ -92,11 +96,20 @@ export function putInBox(state: GameState, type: HoneyType, grade: Grade, count:
   return done;
 }
 
-/** Step 7 of PRD 6.9. */
+/** Mei Ling's labels add a little to every bottle in the box. */
+export const labelBonus = (state: GameState): number => (hasPerk(state, 'meiling') ? perkRules.meiling.labelBonus : 0);
+
+/** Takes money for bottles, and remembers how many were ever sold. */
+export function earn(state: GameState, rm: number, bottles: number): void {
+  state.money = toSen(state.money + rm);
+  state.stats.earned = toSen(state.stats.earned + rm);
+  state.stats.sold += bottles;
+}
+
+/** Step 7 of PRD 6.9: the box, and parcels sent yesterday. */
 export function sellBox(state: GameState, season: SeasonId): void {
-  const earned = state.box.reduce((sum, { type, grade, count }) => sum + bottlePrice(type, grade, season) * count, 0);
-  // Selling the first bottle ends the Prologue (PRD 4.3). The story itself arrives in M5.
-  if (state.story.chapter === 0 && state.box.length > 0) state.story.chapter = 1;
-  state.money = toSen(state.money + earned);
+  for (const { type, grade, count } of state.box) earn(state, (bottlePrice(type, grade, season) + labelBonus(state)) * count, count);
   state.box = [];
+  earn(state, state.owed, 0);
+  state.owed = 0;
 }

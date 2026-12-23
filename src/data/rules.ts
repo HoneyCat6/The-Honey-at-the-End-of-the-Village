@@ -122,6 +122,8 @@ export const playerRules = {
   reach: 1,
   /** How close that point must be to a plant, hive, door or box. */
   aim: 1.1,
+  /** People, signs and things on the ground can be used from this far away, in any direction. */
+  near: 1.7,
 } as const;
 
 /** 6.4. Distances are shares of the hive's width. */
@@ -144,5 +146,76 @@ export const minigameRules = {
 export const gameLoopRules = { updatesPerSecond: 30, maxFrameSeconds: 0.5 } as const;
 export const saveRules = { slots: 3, autosaveSeconds: 60, maxImportBytes: 200 * 1024 } as const;
 
-/** 6.1: the first release stays in Kemarau. */
-export const releaseRules = { seasons: false } as const;
+/** 6.1: seasons change every 8 days, from day 1. */
+export const releaseRules = { seasons: true } as const;
+
+/** 6.5. Orders are asked for each morning, until the board is full. */
+export const orderRules = {
+  open: 3,
+  fromChapter: 1,
+  minDays: 2,
+  maxDays: 4,
+  /** Chance that an order asks for grade A, or for B or better. The rest take any grade. */
+  gradeA: 0.15,
+  gradeB: 0.4,
+  /** Bottles asked for: 1 up to this, plus 1 for every two chapters. */
+  maxCount: 2,
+  parcelMin: 5,
+  parcelMax: 8,
+  parcelDays: 5,
+} as const;
+
+export type VisitorKind = 'ants' | 'gecko' | 'bear';
+
+/** 6.6 */
+export const visitorRules = {
+  fromChapter: { ants: 1, gecko: 2, bear: 4 } satisfies Record<VisitorKind, number>,
+  /** At most one visit in this many nights. */
+  nights: 3,
+  chance: 0.6,
+  duskMinute: 18 * 60,
+  antsShare: 0.2,
+  bearShare: 0.4,
+  bearNeedsStrength: 3,
+  guardCost: 5,
+  guardDays: 5,
+  offerings: 5,
+} as const;
+
+/** 6.7. Points needed for levels 1 to 5. */
+export const friendRules = {
+  levels: [5, 15, 30, 50, 75],
+  talk: 1,
+  gift: 3,
+  favourite: 5,
+  order: 6,
+  /** From this level a friend helps out: see perkRules. */
+  perkLevel: 3,
+} as const;
+
+/** What each friend does for the player from level 3. */
+export const perkRules = {
+  nekjah: { waterEnergy: 1 },
+  kakyam: { mealEnergy: 20 },
+  ravi: { hiveDiscount: 10 },
+  meiling: { labelBonus: 1 },
+  suria: { harvestEnergy: 2 },
+  paksumat: { digEnergy: 2 },
+  zul: { freeFruit: true },
+} as const;
+
+/** Things to buy in the village, in RM. */
+export const shopRules = {
+  meal: { cost: 6, energy: 40 },
+  fruit: { cost: 4, most: 9 },
+  /** Watering cans: how far around the plant each one reaches, in tiles. */
+  cans: [{ cost: 0, reach: 0 }, { cost: 60, reach: 1.5 }, { cost: 250, reach: 2.5 }],
+  roomy: { cost: 60, storage: 1.5 },
+  decor: { pasu: 15, bangku: 25, lampu: 30, wau: 40, buaian: 55 },
+} as const;
+export type DecorId = keyof typeof shopRules.decor;
+
+/** 4.3, Chapter 5: plants in bloom around the mother tree. They do not count towards the yard's limit. */
+export const groveRules = { needed: 8, most: 16 } as const;
+export const nightMinute = 19 * 60;
+export const nameRules = { most: 20 } as const;

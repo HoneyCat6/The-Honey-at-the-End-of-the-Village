@@ -21,7 +21,7 @@ describe('F1 movement', () => {
         const state = newGame();
         for (let i = 0; i < 300; i++) {
           movePlayer(state, directions[(directions.indexOf(direction) + Math.floor(i / 40) * 5) % 16]!, seconds);
-          expect(canStand(state.player.x, state.player.z)).toBe(true);
+          expect(canStand(state, state.player.x, state.player.z)).toBe(true);
         }
       }
     }
@@ -45,7 +45,7 @@ describe('F1 movement', () => {
       }
     }
     for (let x = -11; x <= 11; x++) {
-      for (let z = -11; z <= 11; z++) expect(seen.has(key(x, z)), `tile ${x},${z}`).toBe(canStand(x, z));
+      for (let z = -11; z <= 11; z++) expect(seen.has(key(x, z)), `tile ${x},${z}`).toBe(canStand(newGame(), x, z));
     }
   });
 

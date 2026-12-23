@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { yard } from '../../../src/data/yard.ts';
-import { frontTile, hiveInFront, placeInFront, plantInFront } from '../../../src/sim/targets.ts';
+import { frontTile, hiveInFront, plantInFront, spotInFront } from '../../../src/sim/targets.ts';
 import { addHive, addPlant, dryDay, emptyGame } from './helpers.ts';
 
 const south = { x: 0, z: 1 };
@@ -20,8 +20,8 @@ it('picks the tile, hive and plant in front, and prefers a dry plant', () => {
 
 it('uses the door only when facing the house, and the box from any side', () => {
   const state = emptyGame();
-  expect(placeInFront(state, north)).toBe('door');
-  expect(placeInFront(state, south)).toBeUndefined();
+  expect(spotInFront(state, north)?.kind).toBe('door');
+  expect(spotInFront(state, south)?.kind).toBeUndefined();
   Object.assign(state.player, { x: yard.collectionBox.x, z: yard.collectionBox.z + 1 });
-  expect(placeInFront(state, north)).toBe('box');
+  expect(spotInFront(state, north)?.kind).toBe('box');
 });

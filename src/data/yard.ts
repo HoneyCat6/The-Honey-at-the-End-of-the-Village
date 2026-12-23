@@ -1,4 +1,4 @@
-/** Where things stand in the yard, in tiles. Plain shapes until M4a. North is -z. */
+/** Where things stand in the yard, in tiles. North is -z. The rest of the world is in village.ts. */
 
 export interface Box {
   x: number;
@@ -20,6 +20,7 @@ export const yard = {
   ],
   /** Where the player stands to use the door. Also where each day starts. */
   door: { x: 0, z: -7.5 },
+  nekJah: { x: -3, z: -7 },
 } as const;
 
 /** Everything that cannot be walked through. */

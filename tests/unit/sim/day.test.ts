@@ -59,7 +59,7 @@ describe('time', () => {
   });
 
   it('stays in Kemarau when seasons are off, and cycles every 8 days when on', () => {
-    expect(todayFor(20, false)).toEqual({ season: 'kemarau', needsWater: true });
+    expect(todayFor(20, false)).toEqual({ season: 'kemarau', needsWater: true, raining: false });
     expect([1, 8, 9, 16, 17, 24, 25].map((day) => todayFor(day, true).season)).toEqual([
       'kemarau', 'kemarau', 'bunga', 'bunga', 'tengkujuh', 'tengkujuh', 'kemarau',
     ]);
