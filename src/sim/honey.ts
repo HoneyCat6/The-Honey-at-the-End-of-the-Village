@@ -16,8 +16,15 @@ export function honeyType(sources: Hive['sources']): HoneyType {
   return 'campur';
 }
 
-/** The most that can be taken without hurting the colony. */
-export const safeHarvestMl = (hive: Hive): number => hive.storedMl * hiveRules.safeHarvestShare;
+/**
+ * The most that can still be taken today without hurting the colony. The share counts over the
+ * whole day. Once a day's penalty is paid, the rest is free to take.
+ */
+export function safeHarvestMl(hive: Hive): number {
+  const safeToday = (hive.storedMl + hive.takenTodayMl) * hiveRules.safeHarvestShare;
+  if (hive.takenTodayMl > safeToday + EPSILON) return hive.storedMl;
+  return Math.max(0, safeToday - hive.takenTodayMl);
+}
 
 /**
  * Takes honey and bottles it. Taking more than is safe is refused with 'over-harvest' until the
@@ -34,6 +41,7 @@ export function harvest(
   if (tooMuch && !confirmed) return refuse('over-harvest');
 
   state.player.energy -= energyRules.harvest;
+  hive.takenTodayMl += ml;
   const type = honeyType(hive.sources); // decided before anything is taken
   const left = hive.storedMl - ml;
   if (left < EPSILON) {

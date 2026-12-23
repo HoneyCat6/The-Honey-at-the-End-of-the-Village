@@ -72,7 +72,7 @@ export function splitHive(state: GameState, parentId: number, x: number, z: numb
   if (state.money < hiveRules.newHiveCost) return refuse('no-money');
   state.money -= hiveRules.newHiveCost;
   parent.strength -= hiveRules.splitLoss;
-  state.hives.push({ id: nextId(state.hives), x, z, strength: hiveRules.newHiveStrength, storedMl: 0, sources: {} });
+  state.hives.push({ id: nextId(state.hives), x, z, strength: hiveRules.newHiveStrength, storedMl: 0, takenTodayMl: 0, sources: {} });
   return done;
 }
 

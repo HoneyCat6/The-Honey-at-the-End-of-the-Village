@@ -155,7 +155,7 @@ The finale draws on the Malaysian tradition of wild honeybees nesting in tall tu
 | Chapter | Player goal | Village cost | What reopens | Photo clue | Turn |
 |---|---|---|---|---|---|
 | Prologue: Pulang | Clean the yard, check the last hive, sell one bottle | Free | Nek Jah's yard | Nek Jah's photo: hives in full bloom | Only one hive is left, and nobody knows how it survived |
-| 1: Haif Terakhir | Raise 3 hives | RM120 | Village hall roof and warung | Kak Yam's photo: Pak Su Mat carrying rope uphill in the rain | Nek Jah refuses to talk about him |
+| 1: Haif Terakhir | Raise 3 hives | RM80 | Village hall roof and warung | Kak Yam's photo: Pak Su Mat carrying rope uphill in the rain | Nek Jah refuses to talk about him |
 | 2: Bunga Balik | Produce 3 different flavours | RM350 | Workshop | Ravi's photo: the mother tree already empty *before* the flood | So the flood did not drive the bees away |
 | 3: Madu Palsu | Expose the fake honey and protect the village's name | RM800 | Bridge and packing shed | Mei Ling's photo: cleared land and smoke upstream | The bees had lost their flowers |
 | 4: Jejak Bulan | Befriend the bear and follow it in the monsoon | RM1,600 | School and lab | Cikgu Suria's photo: a hive tied high in a tree | Someone moved the last hive to safety |
@@ -261,7 +261,7 @@ The first release stays in Kemarau with no season change.
 | New hive | RM40, needs a colony of strength 3 or more, which loses 1 strength. Available from the start; the new hive begins at strength 1 |
 | Bottle size | 100 ml; leftover honey carries over to the next bottle of the same type and grade |
 
-**Leave some for the bees.** Taking up to 70% of stored honey is safe. Taking more gives extra income now but costs 1 strength.
+**Leave some for the bees.** Taking up to 70% of a hive's honey in one day is safe, however many harvests it takes. Taking more gives extra income now but costs 1 strength.
 
 **Honey type** depends on where the nectar came from:
 
@@ -336,6 +336,8 @@ A small simulation ran the rules above from day 1, including seasons, with the p
 | Average (80%, RM26) | Day 12 | 23 | 32 | 41 | 51 | 10.2 h |
 | Skilled (95%, RM32) | Day 11 | 21 | 28 | 34 | 42 | 8.4 h |
 
+The table above is the first estimate, made before the rules existed and with Chapter 1 at RM120. `npm run balance` now plays the real rules and is the current reference.
+
 Target: the average player finishes Chapter 1 between day 10 and day 14. Keep this simulation in the repository and rerun it whenever a number changes.
 
 | Limit by chapter | Prologue and Ch. 1 | 2 | 3 | 4 | 5 |
@@ -358,7 +360,7 @@ Sleeping, or falling asleep at midnight, runs these steps in this exact order. T
 | 5 | Hives that filled 70% or more of their capacity grow |
 | 6 | Night visitors act |
 | 7 | The collection box is sold |
-| 8 | Plants age by one day, watering resets, water guards lose one day, order deadlines drop by one |
+| 8 | Plants age by one day, watering resets, today's harvest count resets, water guards lose one day, order deadlines drop by one |
 | 9 | Day goes up by one, time is 6:00, energy resets, the game saves |
 
 | Detail | Rule |
@@ -477,7 +479,7 @@ interface SaveV1 {
   plants: { id: number; kind: PlantKind; x: number; z: number;
             age: number; watered: boolean }[];
   hives: { id: number; x: number; z: number; strength: number;
-           storedMl: number; sources: Partial<Record<PlantKind, number>>;
+           storedMl: number; takenTodayMl: number; sources: Partial<Record<PlantKind, number>>;
            guardDays: number }[];
   bottles: { type: HoneyType; grade: 'A' | 'B' | 'C'; count: number }[];
   leftovers: { type: HoneyType; grade: 'A' | 'B' | 'C'; ml: number }[];
@@ -610,6 +612,8 @@ Never cut the placement preview, saving or touch controls.
 | 6 | Free or paid | Free, no ads | Default |
 | 7 | New hives in Chapter 1 | Colony splitting is available from the start | Decided |
 | 8 | Honey left after bottling | Kept separately for each type and grade | Decided |
+| 9 | Safe harvest of 70% | Counts per hive per day | Default |
+| 10 | Chapter 1 cost | RM80, lowered from RM120 so the average player can finish by day 14. Check again at M3 | Default |
 
 Defaults apply unless changed. None of them blocks M0 to M3.
 

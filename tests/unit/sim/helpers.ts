@@ -19,7 +19,7 @@ export function addPlant(state: GameState, kind: PlantKind, x: number, z: number
 }
 
 export function addHive(state: GameState, x: number, z: number, strength: number, change: Partial<Hive> = {}): Hive {
-  const hive = { id: 200 + state.hives.length, x, z, strength, storedMl: 0, sources: {}, ...change };
+  const hive = { id: 200 + state.hives.length, x, z, strength, storedMl: 0, takenTodayMl: 0, sources: {}, ...change };
   state.hives.push(hive);
   return hive;
 }

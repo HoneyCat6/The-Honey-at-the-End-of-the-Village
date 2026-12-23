@@ -92,7 +92,7 @@ export const priceRules = {
 /** 4.3 and 6.8. Index is the chapter; 0 is the Prologue. */
 export const chapterRules: readonly { cost: number; plants: number; hives: number }[] = [
   { cost: 0, plants: 12, hives: 3 },
-  { cost: 120, plants: 12, hives: 3 },
+  { cost: 80, plants: 12, hives: 3 },
   { cost: 350, plants: 20, hives: 5 },
   { cost: 800, plants: 30, hives: 8 },
   { cost: 1600, plants: 40, hives: 11 },

@@ -21,6 +21,8 @@ export interface Hive {
   /** Keeps its fraction. Use wholeStrength() in formulas. */
   strength: number;
   storedMl: number;
+  /** Harvested since this morning, because the safe 70% counts per day. */
+  takenTodayMl: number;
   /** Where the stored honey came from, in ml. */
   sources: Partial<Record<PlantKind, number>>;
 }
@@ -69,7 +71,7 @@ export function newGame(): GameState {
     plants: startRules.plants.map((plant, i) => ({
       ...plant, id: i + 1, age: plantRules[plant.kind].daysToBloom, watered: false,
     })),
-    hives: [{ ...startRules.hive, id: 1, sources: {} }],
+    hives: [{ ...startRules.hive, id: 1, takenTodayMl: 0, sources: {} }],
     bottles: [],
     leftovers: [],
     box: [],

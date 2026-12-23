@@ -25,6 +25,26 @@ describe('F7 over-harvest', () => {
     expect(hive.strength).toBe(2.25);
   });
 
+  it('counts the 70% over the whole day, so two harvests are the same as one', () => {
+    const state = emptyGame();
+    const hive = addHive(state, 0, 0, 3, { storedMl: 300, sources: { rambutan: 300 } });
+    harvest(state, hive.id, 210, 'A');
+    expect(safeHarvestMl(hive)).toBeCloseTo(0);
+    expect(harvest(state, hive.id, 60, 'A')).toEqual({ ok: false, reason: 'over-harvest' });
+    harvest(state, hive.id, 60, 'A', { confirmed: true });
+    expect(hive.strength).toBe(2);
+    expect(harvest(state, hive.id, 30, 'A')).toEqual({ ok: true }); // already paid for today
+    expect(hive.strength).toBe(2);
+  });
+
+  it('allows 70% again the next day', () => {
+    const state = emptyGame();
+    const hive = addHive(state, 0, 0, 3, { storedMl: 300 });
+    harvest(state, hive.id, 210, 'A');
+    endOfDay(state, dryDay, 'slept');
+    expect(safeHarvestMl(hive)).toBeCloseTo(63);
+  });
+
   it('never drops a hive below strength 1', () => {
     const state = emptyGame();
     const hive = addHive(state, 0, 0, 1.5, { storedMl: 100 });
@@ -41,7 +61,7 @@ describe('harvest and bottles', () => {
     expect(state.bottles).toEqual([{ type: 'rambutan', grade: 'A', count: 1 }]);
     expect(state.leftovers).toEqual([{ type: 'rambutan', grade: 'A', ml: 40 }]);
 
-    Object.assign(hive, { storedMl: 200, sources: { rambutan: 200 } });
+    Object.assign(hive, { storedMl: 200, takenTodayMl: 0, sources: { rambutan: 200 } });
     harvest(state, hive.id, 60, 'B');
     expect(state.bottles).toHaveLength(1); // another grade does not mix in
     harvest(state, hive.id, 60, 'A');

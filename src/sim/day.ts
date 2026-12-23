@@ -18,11 +18,12 @@ export function endOfDay(state: GameState, today: Today, ending: 'slept' | 'midn
   // 6. Night visitors act. Ants arrive in M5.
   // 7. The collection box is sold.
   sellBox(state, today.season);
-  // 8. Plants age and dry out. Water guards and order deadlines arrive in M5.
+  // 8. Plants age and dry out, and today's harvest is forgotten. Water guards and order deadlines arrive in M5.
   for (const plant of state.plants) {
     plant.age += 1;
     plant.watered = false;
   }
+  for (const hive of state.hives) hive.takenTodayMl = 0;
   // 9. The next day starts.
   state.clock.day += 1;
   state.clock.minute = timeRules.wakeMinute;
