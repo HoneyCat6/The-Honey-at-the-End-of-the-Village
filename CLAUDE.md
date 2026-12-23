@@ -17,7 +17,7 @@ A task is done only when `npm run check` passes. If it changes something on scre
 
 ## Current milestone
 
-**M1.** Update this line when an exit test in PRD section 11 passes. Do not build features from later milestones.
+**M2.** Update this line when an exit test in PRD section 11 passes. Do not build features from later milestones.
 
 ## Architecture rules
 
