@@ -14,17 +14,34 @@ export function watchProblems(page: Page): string[] {
   return problems;
 }
 
+/** Past the title screen, into the saved game. */
+export const resume = (page: Page): Promise<void> => page.getByRole('button', { name: /^Sambung/ }).click();
+
+/** The page with the save slots and files. */
+export async function openSaves(page: Page): Promise<void> {
+  await page.locator('#menu').click();
+  await page.locator('[data-page=saves]').click();
+}
+
+/** Picks a save file, as a player would. */
+export async function chooseFile(page: Page, name: string, content: string): Promise<void> {
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.getByRole('button', { name: 'Buka fail simpanan' }).click()]);
+  await chooser.setFiles({ name, mimeType: 'application/json', buffer: Buffer.from(content) });
+}
+
 /** Opens the game with this save in slot 1. A later reload keeps what the game saved itself. */
 export async function openWith(page: Page, change: (state: GameState) => void = () => {}, relaxed = false): Promise<void> {
   const state = newGame(7);
   change(state);
   const save: Save = { version: 1, settings: { relaxed }, ...state };
-  await page.addInitScript((json) => {
+  await page.addInitScript(({ json, choices }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', 'yes');
     localStorage.setItem('madu.save.1', json);
-  }, JSON.stringify(save));
+    localStorage.setItem('madu.settings', choices);
+  }, { json: JSON.stringify(save), choices: JSON.stringify({ relaxed }) });
   await page.goto('/');
+  await resume(page);
   await expect(page.locator('#day')).toContainText(`Hari ${state.clock.day}`);
 }
 

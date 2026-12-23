@@ -5,12 +5,13 @@ import { canStand } from '../sim/movement.ts';
 import type { GameState, HoneyType } from '../sim/state.ts';
 import { isTileUsed } from '../sim/state.ts';
 
-export interface Settings {
+/** Version 1 kept this setting in the save. It now lives on the device, in settings.ts. */
+interface SavedSettings {
   relaxed: boolean;
 }
 
 /** What is written to storage and to exported files (PRD 9.3). */
-export type Save = { version: 1; settings: Settings } & GameState;
+export type Save = { version: 1; settings: SavedSettings } & GameState;
 
 const most = chapterRules.at(-1)!;
 const kinds = Object.keys(plantRules) as [PlantKind, ...PlantKind[]];
@@ -96,14 +97,14 @@ export async function readSaveFile(file: Blob): Promise<Save | undefined> {
   return file.size > saveRules.maxImportBytes ? undefined : parseSave(await file.text());
 }
 
-export function toSave(state: GameState, settings: Settings): string {
-  return JSON.stringify({ version: 1, settings, ...state } satisfies Save);
+export function toSave(state: GameState, { relaxed }: SavedSettings): string {
+  return JSON.stringify({ version: 1, settings: { relaxed }, ...state } satisfies Save);
 }
 
-/** Splits a save back into the game and its settings. */
-export function fromSave(save: Save): { state: GameState; settings: Settings } {
-  const { settings, ...rest } = save;
-  const state: GameState & { version?: 1 } = rest;
+/** The game inside a save. */
+export function fromSave(save: Save): GameState {
+  const state: Partial<Save> & GameState = { ...save };
   delete state.version;
-  return { state, settings };
+  delete state.settings;
+  return state;
 }

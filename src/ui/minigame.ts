@@ -1,3 +1,4 @@
+import type { Effect } from '../audio/audio.ts';
 import type { Grade } from '../data/rules.ts';
 import { minigameRules } from '../data/rules.ts';
 import { t } from '../data/text.ts';
@@ -24,7 +25,7 @@ const arrows: Record<string, [number, number]> = {
 const fingerGap = 44;
 
 /** Runs the harvest game in a panel and reports once, however it ends (F6, F7). */
-export function openMinigame(panels: Panels, game: Minigame, hive: Hive, onDone: (result: HarvestResult) => void): void {
+export function openMinigame(panels: Panels, game: Minigame, hive: Hive, onDone: (result: HarvestResult) => void, play: (effect: Effect) => void): void {
   const safe = safePots(hive);
   let confirmed = false;
   let result: HarvestResult | undefined;
@@ -79,7 +80,11 @@ export function openMinigame(panels: Panels, game: Minigame, hive: Hive, onDone:
     stepMinigame(game, { x: move.x / length, y: move.y / length }, seconds);
   });
 
+  const heard = { pots: 0, touches: 0 };
   function draw(): void {
+    if (emptyPots(game) > heard.pots) play('pop');
+    if (game.touches > heard.touches) play('touch');
+    Object.assign(heard, { pots: emptyPots(game), touches: game.touches });
     at(nozzle, game.nozzle);
     game.pots.forEach((pot, i) => {
       (pots[i]!.firstElementChild as HTMLElement).style.height = `${pot.left * 100}%`;

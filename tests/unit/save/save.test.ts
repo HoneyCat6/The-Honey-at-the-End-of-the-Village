@@ -38,7 +38,7 @@ describe('F11 saving', () => {
   it('brings back exactly the same game', () => {
     const state = playedGame();
     const save = parseSave(toSave(state, { relaxed: true }))!;
-    expect(fromSave(save)).toEqual({ state, settings: { relaxed: true } });
+    expect(fromSave(save)).toEqual(state);
   });
 
   it('keeps three separate slots and remembers the last one played', () => {

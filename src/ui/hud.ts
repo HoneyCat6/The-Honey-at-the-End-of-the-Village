@@ -6,6 +6,8 @@ import { view } from '../data/view.ts';
 import type { Placement, Preview } from '../sim/preview.ts';
 import type { GameState } from '../sim/state.ts';
 import { button, el, money, short, whole } from './dom.ts';
+import type { IconName } from './icons.ts';
+import { icon } from './icons.ts';
 
 export const tools = ['hand', 'plant', 'water', 'harvest', 'hive'] as const;
 export type Tool = (typeof tools)[number];
@@ -25,9 +27,11 @@ export interface HudState {
   canAct: boolean;
   placement: Placement | undefined;
   preview: Preview | undefined;
+  raining: boolean;
 }
 
 export interface Hud {
+  show(visible: boolean): void;
   update(hud: HudState): void;
   toast(message: string): void;
 }
@@ -78,12 +82,19 @@ function previewLines(placement: Placement, preview: Preview): string[] {
 
 export function createHud(root: HTMLElement, actions: HudActions): Hud {
   const day = el('span', { id: 'day' });
+  const weather = el('span', {});
   const cash = el('span', { id: 'money' });
-  const energy = el('meter', { id: 'energy', min: 0, max: energyRules.max, low: 20 });
-  const energyText = el('span', { id: 'energy-text' });
-  const menu = button(t('hud.menu'), actions.menu);
+  const energyFill = el('div');
+  const energyBar = el('span', { className: 'bar' }, energyFill);
+  const energyNumber = el('span');
+  const energyText = el('span', { id: 'energy-text' }, el('span', { className: 'wide-only' }, `${t('hud.energy')} `), energyNumber);
+  const menu = button('', actions.menu);
+  menu.append(icon('menu'));
+  menu.ariaLabel = t('hud.menu');
   menu.id = 'menu';
-  const top = el('div', { className: 'hud-top' }, day, cash, el('span', { className: 'energy' }, energy, energyText), menu);
+  const pill = (...parts: Node[]) => el('span', { className: 'pill' }, ...parts);
+  const top = el('div', { className: 'hud-top' },
+    pill(weather, day), pill(icon('coin'), cash), pill(icon('energy'), energyBar, energyText), menu);
 
   const preview = el('div', { id: 'preview', className: 'card', hidden: true });
   const message = el('p', { id: 'toast', className: 'card', role: 'status' });
@@ -91,7 +102,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   const toolButtons = tools.map((tool, i) => {
     const made = button(t(`tool.${tool}`), () => actions.tool(tool));
     made.dataset.tool = tool;
-    made.prepend(el('kbd', {}, String(i + 1)));
+    made.prepend(el('kbd', {}, String(i + 1)), icon(tool));
     return made;
   });
   const toolBar = el('div', { className: 'tools', role: 'toolbar', ariaLabel: t('hud.tools') }, ...toolButtons);
@@ -105,16 +116,21 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     if (event.detail > 0 && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
   });
 
+  let weatherShown: IconName | undefined;
   let seedsShown = '';
   let previewShown = '';
   let toastTimer = 0;
   return {
+    show: (visible) => { root.hidden = !visible; },
     update(hud) {
       const { state } = hud;
       setText(day, `${t('hud.day', { day: state.clock.day })} · ${clockText(state.clock.minute)}`);
       setText(cash, `RM${money(state.money)}`);
-      energy.value = state.player.energy;
-      setText(energyText, `${t('hud.energy')} ${whole(state.player.energy)}`);
+      energyFill.style.width = `${(state.player.energy / energyRules.max) * 100}%`;
+      energyBar.classList.toggle('low', state.player.energy < 20);
+      const sky: IconName = hud.raining ? 'rain' : state.clock.minute >= 19 * 60 ? 'moon' : 'sun';
+      if (sky !== weatherShown) weather.replaceChildren(icon(weatherShown = sky));
+      setText(energyNumber, String(whole(state.player.energy)));
       toolButtons.forEach((made, i) => { made.ariaPressed = String(tools[i] === hud.tool); });
 
       seeds.hidden = hud.tool !== 'plant';

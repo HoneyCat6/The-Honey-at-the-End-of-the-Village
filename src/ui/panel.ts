@@ -9,7 +9,7 @@ export interface Panels {
 }
 
 /** One dialog element for every panel. The browser handles focus, Esc and the background. */
-export function createPanels(root: HTMLElement): Panels {
+export function createPanels(root: HTMLElement, onOpen: () => void = () => {}): Panels {
   const dialog = el('dialog', { className: 'panel' });
   root.append(dialog);
   let closed: (() => void) | undefined;
@@ -33,6 +33,7 @@ export function createPanels(root: HTMLElement): Panels {
       dialog.replaceChildren(heading, ...content.filter((item) => item !== false));
       if (!dialog.open) dialog.showModal();
       heading.focus();
+      onOpen();
     },
     close() {
       dialog.close();

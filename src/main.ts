@@ -7,8 +7,6 @@ const notice = document.querySelector<HTMLElement>('#notice');
 const ui = document.querySelector<HTMLElement>('#ui');
 if (!canvas || !notice || !ui) throw new Error('index.html is missing #scene, #notice or #ui');
 
-canvas.setAttribute('aria-label', t('scene.label'));
-
 try {
   startGame(canvas, ui, createSceneView(canvas));
 } catch (error) {

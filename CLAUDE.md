@@ -17,7 +17,7 @@ A task is done only when `npm run check` passes. If it changes something on scre
 
 ## Current milestone
 
-**M3.** Update this line when an exit test in PRD section 11 passes. Do not build features from later milestones.
+**M5.** M3 was skipped at the user's request (PRD decision 11), and M4a and M4b still need a check on a real phone. Update this line when an exit test in PRD section 11 passes. Do not build features from later milestones.
 
 ## Architecture rules
 

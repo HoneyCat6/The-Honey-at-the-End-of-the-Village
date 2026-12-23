@@ -16,7 +16,7 @@ describe('F4 honey production', () => {
     endOfDay(state, dryDay, 'slept');
     expect(hive.storedMl).toBeCloseTo(120, 9);
     expect(hive.sources.rambutan! / hive.storedMl).toBeCloseTo(8 / 13, 9);
-    expect(text[`honey.${honeyType(hive.sources)}`]).toBe('Madu Rambutan');
+    expect(text[`honey.${honeyType(hive.sources)}`][0]).toBe('Madu Rambutan');
   });
 
   it('reaches plants up to 5.0 tiles away in a straight line', () => {

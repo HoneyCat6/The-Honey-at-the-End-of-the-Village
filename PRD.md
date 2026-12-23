@@ -617,6 +617,9 @@ Never cut the placement preview, saving or touch controls.
 | 8 | Honey left after bottling | Kept separately for each type and grade | Decided |
 | 9 | Safe harvest of 70% | Counts per hive per day | Default |
 | 10 | Chapter 1 cost | RM80, lowered from RM120 so the average player can finish by day 14. Check again at M3 | Default |
+| 11 | Fun check (M3) | Skipped for now, so the whole game could be built first. Still worth doing with 5 friends before telling many people about it | Decided |
+| 12 | Settings | Language, relaxed mode, text size and volumes belong to the device, not to one save | Default |
+| 13 | Packages for M4b | `vite-plugin-pwa` for offline play and the Fredoka font. Together about 35 KB more to download | Default |
 
 Defaults apply unless changed. None of them blocks M0 to M3.
 

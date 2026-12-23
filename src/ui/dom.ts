@@ -2,7 +2,7 @@ type Child = Node | string | false | undefined;
 
 /** Makes an element. Text always goes in as text, never as HTML. */
 export function el<K extends keyof HTMLElementTagNameMap>(
-  tag: K, props: Partial<HTMLElementTagNameMap[K]> = {}, ...children: Child[]
+  tag: K, props: Partial<Omit<HTMLElementTagNameMap[K], 'dataset' | 'style'>> = {}, ...children: Child[]
 ): HTMLElementTagNameMap[K] {
   const element = Object.assign(document.createElement(tag), props);
   element.append(...children.filter((child): child is Node | string => Boolean(child)));
