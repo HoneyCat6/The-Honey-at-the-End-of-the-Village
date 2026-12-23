@@ -54,6 +54,15 @@ describe('F5 placement preview', () => {
     expect(hives[0]!.bloomMl).toBeCloseTo(110);
   });
 
+  it('still shows the forecast when only money or bees are missing', () => {
+    const state = yardWithHives();
+    Object.assign(state, { money: 0 });
+    state.hives[0]!.strength = 2;
+    const preview = previewPlacement(state, { what: 'hive' }, 2, 0, dryDay);
+    expect(preview.refusal).toBe('too-weak');
+    expect(preview.hives[0]!.tomorrowMl).toBeGreaterThan(0);
+  });
+
   it('says why something cannot be placed', () => {
     const state = yardWithHives();
     expect(previewPlacement(state, { what: 'hive' }, 1, 0, dryDay).refusal).toBe('occupied');

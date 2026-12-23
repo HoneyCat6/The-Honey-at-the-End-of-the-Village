@@ -51,7 +51,7 @@ describe('F3 planting and watering', () => {
   it('refuses, and changes nothing, when a rule blocks it', () => {
     const cases: [string, (state: ReturnType<typeof newGame>) => ReturnType<typeof plantSeed>][] = [
       ['locked', (s) => plantSeed(s, 'rambutan', 3, 3)],
-      ['occupied', (s) => plantSeed(s, 'airMata', 0, 0)],
+      ['occupied', (s) => plantSeed(s, 'airMata', 0, -3)],
       ['no-money', (s) => ((s.money = 7), plantSeed(s, 'airMata', 3, 3))],
       ['no-energy', (s) => ((s.player.energy = 5), plantSeed(s, 'airMata', 3, 3))],
       ['limit', (s) => {

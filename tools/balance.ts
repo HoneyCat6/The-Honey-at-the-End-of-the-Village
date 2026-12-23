@@ -5,7 +5,7 @@
  * Left out, as in the PRD: Senduduk, orders, night threats, side activities and walking time.
  */
 import type { Grade, PlantKind } from '../src/data/rules.ts';
-import { chapterRules, energyRules, hiveRules, plantRules, timeRules } from '../src/data/rules.ts';
+import { chapterRules, energyRules, hiveRules, plantRules, startRules, timeRules } from '../src/data/rules.ts';
 import { endOfDay } from '../src/sim/day.ts';
 import { inRange, nectarCapacity, splitHive, storageLimitMl } from '../src/sim/hives.ts';
 import { bottlePrice, harvest, putInBox, safeHarvestMl } from '../src/sim/honey.ts';
@@ -149,10 +149,11 @@ function buy(state: GameState, cheapFirst: boolean): void {
 /** The free tile near the first hive that is in range of the most targets. */
 function bestTile(state: GameState, targets: readonly { x: number; z: number }[]): { x: number; z: number } {
   let best = { x: 0, z: 0, score: -Infinity };
-  for (let x = -6; x <= 6; x++) {
-    for (let z = -6; z <= 6; z++) {
+  const { hive } = startRules;
+  for (let x = hive.x - 6; x <= hive.x + 6; x++) {
+    for (let z = hive.z - 6; z <= hive.z + 6; z++) {
       const reached = targets.filter((target) => inRange({ x, z }, target)).length;
-      const score = reached - Math.hypot(x, z) / 100;
+      const score = reached - Math.hypot(x - hive.x, z - hive.z) / 100;
       if (score > best.score && !isTileUsed(state, x, z)) best = { x, z, score };
     }
   }

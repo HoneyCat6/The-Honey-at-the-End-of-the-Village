@@ -1,0 +1,149 @@
+import type { PlantKind } from '../data/rules.ts';
+import { energyRules, hiveRules, plantRules } from '../data/rules.ts';
+import type { TextKey } from '../data/text.ts';
+import { t } from '../data/text.ts';
+import { view } from '../data/view.ts';
+import type { Placement, Preview } from '../sim/preview.ts';
+import type { GameState } from '../sim/state.ts';
+import { button, el, money, short, whole } from './dom.ts';
+
+export const tools = ['hand', 'plant', 'water', 'harvest', 'hive'] as const;
+export type Tool = (typeof tools)[number];
+
+export interface HudActions {
+  act(): void;
+  menu(): void;
+  tool(tool: Tool): void;
+  plant(kind: PlantKind): void;
+}
+
+export interface HudState {
+  state: GameState;
+  tool: Tool;
+  plantKind: PlantKind;
+  actLabel: TextKey;
+  canAct: boolean;
+  placement: Placement | undefined;
+  preview: Preview | undefined;
+}
+
+export interface Hud {
+  update(hud: HudState): void;
+  toast(message: string): void;
+}
+
+export const unlockedPlants = (state: GameState): PlantKind[] =>
+  (Object.keys(plantRules) as PlantKind[]).filter((kind) => plantRules[kind].fromChapter <= state.story.chapter);
+
+/** "6:40 pagi", in steps of ten minutes. */
+export function clockText(minute: number): string {
+  const steps = Math.floor(minute / 10) * 10;
+  const hour = Math.floor(steps / 60) % 24;
+  const part = hour < 12 ? 'time.morning' : hour < 14 ? 'time.noon' : hour < 19 ? 'time.evening' : 'time.night';
+  return `${hour % 12 || 12}:${String(steps % 60).padStart(2, '0')} ${t(part)}`;
+}
+
+/** Changes the page only when the text is new, so screen readers and layout stay calm. */
+function setText(element: HTMLElement, value: string): void {
+  if (element.textContent !== value) element.textContent = value;
+}
+
+function previewLines(placement: Placement, preview: Preview): string[] {
+  const lines: string[] = [];
+  if (placement.what === 'plant') {
+    const { cost, nectar, daysToBloom } = plantRules[placement.kind];
+    lines.push(t('preview.plant', { name: t(`plant.${placement.kind}`), cost, nectar, days: daysToBloom }));
+  } else {
+    lines.push(t('preview.hive', { cost: hiveRules.newHiveCost, loss: hiveRules.splitLoss }));
+  }
+  if (preview.refusal) lines.push(`✕ ${t(`refuse.${preview.refusal}`)}`);
+  if (preview.refusal === 'occupied' || preview.refusal === 'limit' || preview.refusal === 'locked') return lines;
+
+  if (placement.what === 'hive') {
+    lines.push(preview.nectarInBloom === 0
+      ? t('preview.nectarNone')
+      : t('preview.nectar', { tonight: short(preview.nectarTonight), bloom: short(preview.nectarInBloom) }));
+  } else if (preview.hives.length === 0) {
+    lines.push(t('preview.none'));
+  }
+  const shown = preview.hives.slice(0, 2);
+  for (const hive of shown) {
+    if (!hive.isNew) lines.push(t('preview.hiveName', { n: hive.hiveId }));
+    if (hive.tomorrowMl > 0) lines.push(t('preview.tomorrow', { ml: whole(hive.tomorrowMl), type: t(`honey.${hive.tomorrowType}`) }));
+    if (hive.bloomMl > 0) lines.push(t('preview.bloom', { ml: whole(hive.bloomMl), type: t(`honey.${hive.bloomType}`) }));
+  }
+  if (preview.hives.length > shown.length) lines.push(t('preview.more', { n: preview.hives.length - shown.length }));
+  return lines;
+}
+
+export function createHud(root: HTMLElement, actions: HudActions): Hud {
+  const day = el('span', { id: 'day' });
+  const cash = el('span', { id: 'money' });
+  const energy = el('meter', { id: 'energy', min: 0, max: energyRules.max, low: 20 });
+  const energyText = el('span', { id: 'energy-text' });
+  const menu = button(t('hud.menu'), actions.menu);
+  menu.id = 'menu';
+  const top = el('div', { className: 'hud-top' }, day, cash, el('span', { className: 'energy' }, energy, energyText), menu);
+
+  const preview = el('div', { id: 'preview', className: 'card', hidden: true });
+  const message = el('p', { id: 'toast', className: 'card', role: 'status' });
+
+  const toolButtons = tools.map((tool, i) => {
+    const made = button(t(`tool.${tool}`), () => actions.tool(tool));
+    made.dataset.tool = tool;
+    made.prepend(el('kbd', {}, String(i + 1)));
+    return made;
+  });
+  const toolBar = el('div', { className: 'tools', role: 'toolbar', ariaLabel: t('hud.tools') }, ...toolButtons);
+  const seeds = el('div', { className: 'seeds', role: 'toolbar', ariaLabel: t('hud.plants'), hidden: true });
+  const act = button('', actions.act);
+  act.id = 'act';
+  root.append(el('div', { className: 'hud-head' }, top, el('div', { className: 'hud-info' }, preview, message)), act, el('div', { className: 'hud-bottom' }, seeds, toolBar));
+
+  // After a click or tap, give the keyboard back to the game.
+  root.addEventListener('click', (event) => {
+    if (event.detail > 0 && document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+  });
+
+  let seedsShown = '';
+  let previewShown = '';
+  let toastTimer = 0;
+  return {
+    update(hud) {
+      const { state } = hud;
+      setText(day, `${t('hud.day', { day: state.clock.day })} · ${clockText(state.clock.minute)}`);
+      setText(cash, `RM${money(state.money)}`);
+      energy.value = state.player.energy;
+      setText(energyText, `${t('hud.energy')} ${whole(state.player.energy)}`);
+      toolButtons.forEach((made, i) => { made.ariaPressed = String(tools[i] === hud.tool); });
+
+      seeds.hidden = hud.tool !== 'plant';
+      const kinds = unlockedPlants(state).join();
+      if (kinds !== seedsShown) {
+        seedsShown = kinds;
+        seeds.replaceChildren(...unlockedPlants(state).map((kind) => {
+          const made = button(`${t(`plant.${kind}`)} RM${plantRules[kind].cost}`, () => actions.plant(kind));
+          made.dataset.plant = kind;
+          return made;
+        }));
+      }
+      for (const made of seeds.children as HTMLCollectionOf<HTMLButtonElement>) {
+        made.ariaPressed = String(made.dataset.plant === hud.plantKind);
+      }
+
+      setText(act, t(hud.actLabel));
+      act.classList.toggle('idle', !hud.canAct);
+      const lines = hud.placement && hud.preview ? previewLines(hud.placement, hud.preview) : [];
+      preview.hidden = lines.length === 0;
+      if (lines.join() !== previewShown) {
+        previewShown = lines.join();
+        preview.replaceChildren(...lines.map((line) => el('p', {}, line)));
+      }
+    },
+    toast(text) {
+      message.textContent = text;
+      clearTimeout(toastTimer);
+      toastTimer = window.setTimeout(() => { message.textContent = ''; }, view.toastSeconds * 1000);
+    },
+  };
+}

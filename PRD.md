@@ -287,7 +287,9 @@ The hive opens to show honey pots and brood. The player moves a suction nozzle o
 
 - Works with mouse, touch or arrow keys.
 - "Relaxed mode" in settings removes the timer.
-- Skipping the minigame gives grade B. Nobody is locked out by motor skill.
+- The hive has 10 honey pots, each holding a tenth of the honey, and 4 brood cells. The warning appears when the safe 70% is taken, and time stops while the player decides.
+- Leaving early keeps the pots emptied so far and the grade earned so far.
+- Skipping the minigame takes the safe 70% and gives grade B. Nobody is locked out by motor skill.
 
 ### 6.5 Selling
 
@@ -492,6 +494,7 @@ interface SaveV1 {
 }
 ```
 
+- This is the full format for the first release. M2 saves only what exists so far (no name, friends, orders, guards, buildings, photos, language or text size), also as version 1. M5 adds the rest with a new version and an upgrade.
 - Three slots. Saves on sleep, on tab hide, and every 60 seconds.
 - Every format change gets a version number and an upgrade function.
 - The previous save is kept as a backup before any upgrade.

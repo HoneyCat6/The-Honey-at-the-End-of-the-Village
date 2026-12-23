@@ -30,3 +30,329 @@ body {
 [hidden] {
   display: none !important;
 }
+
+/* Grey-box interface. The final look comes in M4b. */
+button,
+.seeds button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0.25rem 0.75rem;
+  border: 2px solid #3b2a20;
+  border-radius: 10px;
+  background: #fbf3df;
+  color: #3b2a20;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button.primary,
+button[aria-pressed='true'] {
+  background: #e9a23b;
+  font-weight: 700;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: 3px solid #d9485f;
+  outline-offset: 2px;
+}
+
+.card {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: #fbf3dff2;
+}
+
+.hud-head,
+.hud-bottom {
+  position: fixed;
+  left: env(safe-area-inset-left);
+  right: env(safe-area-inset-right);
+  pointer-events: none;
+}
+
+.hud-top > button,
+.hud-bottom button {
+  pointer-events: auto;
+}
+
+.hud-head {
+  top: env(safe-area-inset-top);
+}
+
+.hud-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.25rem 0.5rem;
+  background: #fbf3dff2;
+}
+
+#menu {
+  margin-left: auto;
+}
+
+.energy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.energy meter {
+  width: 4rem;
+}
+
+.hud-info {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  font-size: 0.875rem;
+}
+
+/* On a narrow phone the number says enough, and everything fits in one row. */
+@media (max-width: 480px) {
+  .hud-top {
+    font-size: 0.875rem;
+  }
+
+  .energy meter {
+    display: none;
+  }
+}
+
+.hud-info .card {
+  max-width: min(26rem, calc(100vw - 2.5rem));
+}
+
+.hud-info p {
+  margin: 0;
+}
+
+#toast:empty {
+  visibility: hidden;
+}
+
+.hud-bottom {
+  bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
+.tools,
+.seeds {
+  display: flex;
+  justify-content: center;
+  gap: 0.25rem;
+}
+
+.seeds {
+  flex-wrap: wrap;
+  font-size: 0.875rem;
+}
+
+.tools button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  width: 4rem;
+  min-height: 48px;
+  padding: 0.1rem;
+  font-size: 0.875rem;
+}
+
+kbd {
+  font: inherit;
+  font-size: 0.7rem;
+}
+
+#act {
+  position: fixed;
+  right: calc(env(safe-area-inset-right) + 0.75rem);
+  bottom: calc(env(safe-area-inset-bottom) + 8.5rem);
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: 50%;
+  background: #e9a23b;
+  font-weight: 700;
+}
+
+#act.idle {
+  background: #d9cdb4;
+}
+
+.stick {
+  position: fixed;
+  width: 112px;
+  height: 112px;
+  margin: -56px 0 0 -56px;
+  border: 3px solid #fbf3df;
+  border-radius: 50%;
+  background: #3b2a2055;
+  pointer-events: none;
+}
+
+.knob {
+  position: absolute;
+  inset: 32px;
+  border-radius: 50%;
+  background: #fbf3df;
+}
+
+.panel {
+  box-sizing: border-box;
+  width: min(30rem, calc(100vw - 1rem));
+  max-height: calc(100dvh - 1rem);
+  padding: 1rem;
+  border: 3px solid #3b2a20;
+  border-radius: 14px;
+  background: #fbf3df;
+  color: #3b2a20;
+}
+
+.panel::backdrop {
+  background: #3b2a2088;
+}
+
+.panel h2 {
+  margin: 0 0 0.5rem;
+  outline: none;
+}
+
+.panel h3 {
+  margin: 0.75rem 0 0.25rem;
+  font-size: 1rem;
+}
+
+.panel p {
+  margin: 0.25rem 0;
+}
+
+.panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+  padding: 0.35rem 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.panel > .actions {
+  margin-top: 0.75rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+}
+
+.check input {
+  width: 24px;
+  height: 24px;
+}
+
+.game-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-size: 0.875rem;
+}
+
+.arena {
+  position: relative;
+  width: min(100%, 60dvh);
+  aspect-ratio: 1;
+  margin: 0.5rem auto;
+  border: 3px solid #3b2a20;
+  border-radius: 14px;
+  background: #b89b78;
+  cursor: none;
+  touch-action: none;
+}
+
+/* Sizes match cellRadius and nozzleRadius in minigameRules. */
+.pot,
+.brood,
+.nozzle {
+  position: absolute;
+  box-sizing: border-box;
+  translate: -50% -50%;
+}
+
+.pot {
+  display: flex;
+  align-items: flex-end;
+  width: 15%;
+  height: 15%;
+  overflow: hidden;
+  border: 3px solid #3b2a20;
+  border-radius: 50%;
+  background: #fbf3df;
+}
+
+.pot > div {
+  width: 100%;
+  background: #e9a23b;
+}
+
+.pot.empty {
+  opacity: 0.45;
+}
+
+/* Square and striped, so brood never depends on colour alone. */
+.brood {
+  width: 13%;
+  height: 13%;
+  border: 3px dashed #3b2a20;
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, #fbf3df 0 5px, #d9485f 5px 9px);
+}
+
+.brood.touching {
+  outline: 4px solid #d9485f;
+}
+
+.nozzle {
+  width: 5%;
+  height: 5%;
+  border-radius: 50%;
+  background: #1f5f5b;
+  box-shadow: 0 0 0 3px #fbf3df;
+}
+
+.warning {
+  padding: 0.5rem 0.75rem;
+  border: 3px solid #d9485f;
+  border-radius: 10px;
+}
+
+.debug {
+  position: fixed;
+  left: 0.5rem;
+  bottom: 9rem;
+  max-width: 9rem;
+}
+
+.debug input {
+  width: 5rem;
+}
