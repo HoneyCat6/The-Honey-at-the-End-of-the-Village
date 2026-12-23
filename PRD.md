@@ -121,8 +121,8 @@ The reference is a large game. This PRD does not try to match it in the first re
 
 | Priority | Included |
 |---|---|
-| **P0, first release** | Movement, day cycle, planting, 3 plants, hives, flavour, harvest minigame, order board, ants, sleep and save, Nek Jah, Kak Yam and Pak Su Mat, Prologue and Chapter 1, touch controls, offline install |
-| **P1** | Chapters 2 and 3, colony splitting, 2 more plants, geckos, Ravi, Mei Ling, Zul, seasons, friendship, honey book, English |
+| **P0, first release** | Movement, day cycle, planting, 3 plants, hives, colony splitting, flavour, harvest minigame, order board, ants, sleep and save, Nek Jah, Kak Yam and Pak Su Mat, Prologue and Chapter 1, touch controls, offline install |
+| **P1** | Chapters 2 and 3, 2 more plants, geckos, Ravi, Mei Ling, Zul, seasons, friendship, honey book, English |
 | **P2** | Chapters 4 and 5, sun bear, forest zone, Cikgu Suria, finale, both endings, house decoration |
 | **Not planned** | Multiplayer, accounts, payments, ads, marriage, fishing, app store release |
 
@@ -144,7 +144,7 @@ The finale draws on the Malaysian tradition of wild honeybees nesting in tall tu
 | Nek Jah | Grandmother, former beekeeper with shaky hands | Stubborn, funny, never says she is lonely | Start | Hives, harvesting |
 | Pak Su Mat | Her younger brother, retired honey hunter across the river | Quiet, avoids the topic of the flood | Start, distant | Forest route (Ch. 4) |
 | Kak Yam | Runs the warung | Loud, generous, feeds everyone | Ch. 1 | Order board, energy meals |
-| Ravi | Carpenter and single father | Careful, makes bad puns | Ch. 2 | Better hives, colony splitting |
+| Ravi | Carpenter and single father | Careful, makes bad puns | Ch. 2 | Better hives |
 | Mei Ling | Packaging designer who moved home | Fast, ambitious, soft-hearted | Ch. 3 | Labels, parcel orders |
 | Cikgu Suria | The last teacher at the school | Curious, precise | Ch. 4 | Honey testing, facts |
 | Zul | Sells fake honey under the village's name | Charming, cornered by debt | Ch. 3 | Rival, later an ally |
@@ -258,8 +258,8 @@ The first release stays in Kemarau with no season change.
 | Storage | 100 ml x strength |
 | Growth | +0.25 strength on a day when at least 70% of capacity is filled |
 | Overlapping hives | Share nectar in proportion to strength |
-| New hive | RM40, needs a colony of strength 3 or more, which loses 1 strength |
-| Bottle size | 100 ml; leftover honey carries over to the next bottle |
+| New hive | RM40, needs a colony of strength 3 or more, which loses 1 strength. Available from the start; the new hive begins at strength 1 |
+| Bottle size | 100 ml; leftover honey carries over to the next bottle of the same type and grade |
 
 **Leave some for the bees.** Taking up to 70% of stored honey is safe. Taking more gives extra income now but costs 1 strength.
 
@@ -480,6 +480,8 @@ interface SaveV1 {
            storedMl: number; sources: Partial<Record<PlantKind, number>>;
            guardDays: number }[];
   bottles: { type: HoneyType; grade: 'A' | 'B' | 'C'; count: number }[];
+  leftovers: { type: HoneyType; grade: 'A' | 'B' | 'C'; ml: number }[];
+  box: { type: HoneyType; grade: 'A' | 'B' | 'C'; count: number }[];
   orders: Order[];
   friends: Record<NpcId, { points: number; talkedDay: number; giftDay: number }>;
   story: { chapter: number; step: number; photos: NpcId[] };
@@ -538,13 +540,13 @@ Save editing by players is acceptable, as this is a single-player game.
 | F12 | Import | A damaged or oversized file is refused and the current save is untouched |
 | F13 | Touch | Chapter 1 can be finished on a 360 px wide phone |
 | F14 | Offline | After one visit, the game starts with the network off |
+| F16 | Colony splitting | Creates a strength 1 hive and lowers the parent by 1 |
 
 ### P1 and P2
 
 | ID | Requirement | Accepted when |
 |---|---|---|
 | F15 | Seasons | Multipliers match 6.1 and are announced one day ahead |
-| F16 | Colony splitting | Creates a strength 1 hive and lowers the parent by 1 |
 | F17 | English | Every string is translated; the build fails if a key is missing |
 | F18 | Fake honey case | The player can solve it from clues, with unlimited tries |
 | F19 | Sun bear | Five offerings make friends; no action can hurt it |
@@ -564,8 +566,8 @@ Build in this order. Do not start a milestone until the previous exit test passe
 | M3 | **Fun check** | Shelly watches 5 friends play, without helping them | 3 of 5 want to continue. If not, change the rules before making art |
 | M4a | Toon look, models, bees | Claude Code builds; Shelly approves screenshots | Section 9.4 budget met on a real phone |
 | M4b | Interface, sound, touch, offline | Claude Code builds; Shelly checks on a phone | F13 and F14 pass, using the game so far |
-| M5 | Prologue, Chapter 1, order board, ants | Claude Code builds; Shelly edits every line of dialogue | F1 to F14 pass. **First public release** |
-| M6 | P1 features | Plan again after the release | F15 to F18 pass |
+| M5 | Prologue, Chapter 1, order board, ants | Claude Code builds; Shelly edits every line of dialogue | F1 to F14 and F16 pass. **First public release** |
+| M6 | P1 features | Plan again after the release | F15, F17 and F18 pass |
 | M7 | P2 features | Plan again after M6 | F19 and F20 pass; full playthrough completed |
 
 **If the work becomes too much,** cut in this order. The story and the honey puzzle still work without them.
@@ -606,6 +608,8 @@ Never cut the placement preview, saving or touch controls.
 | 4 | Player character | One design with choice of hair, clothes and tudung | Default |
 | 5 | Dialogue style | Standard conversational Malay, light northern flavour for Pak Su Mat | Default |
 | 6 | Free or paid | Free, no ads | Default |
+| 7 | New hives in Chapter 1 | Colony splitting is available from the start | Decided |
+| 8 | Honey left after bottling | Kept separately for each type and grade | Decided |
 
 Defaults apply unless changed. None of them blocks M0 to M3.
 
