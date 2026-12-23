@@ -113,3 +113,33 @@ export const startRules: {
     { kind: 'belimbing', x: -1, z: 0 },
   ],
 };
+
+/** Walking speed is in tiles per second; the rest is in tiles. */
+export const playerRules = {
+  speed: 4,
+  radius: 0.35,
+  /** How far in front of the player a tool works. */
+  reach: 1,
+  /** How close that point must be to a plant, hive, door or box. */
+  aim: 1.1,
+} as const;
+
+/** 6.4. Distances are shares of the hive's width. */
+export const minigameRules = {
+  seconds: 20,
+  pots: 10,
+  brood: 4,
+  /** The hive is a grid of cells, each with at most one pot or brood, so there is always a path. */
+  gridSize: 4,
+  jitter: 0.012,
+  cellRadius: 0.075,
+  nozzleRadius: 0.025,
+  nozzleSpeed: 0.55,
+  secondsPerPot: 0.45,
+  careful: 1,
+  skipGrade: 'B' satisfies Grade,
+} as const;
+
+/** 9.2 and 9.3 */
+export const gameLoopRules = { updatesPerSecond: 30, maxFrameSeconds: 0.5 } as const;
+export const saveRules = { slots: 3, autosaveSeconds: 60, maxImportBytes: 200 * 1024 } as const;

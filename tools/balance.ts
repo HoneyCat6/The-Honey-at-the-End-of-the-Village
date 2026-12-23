@@ -92,7 +92,6 @@ function play(player: Player, seed: number, { seasons, cheapFirst = false }: Opt
       run.earned += count * bottlePrice(type, grade, today.season);
     }
 
-    const soldFirstBottle = state.story.chapter === 0 && state.box.length > 0;
     buy(state, cheapFirst);
 
     const paidOn = state.clock.day;
@@ -103,7 +102,7 @@ function play(player: Player, seed: number, { seasons, cheapFirst = false }: Opt
       run.tiredShare.push(needed ? tooTired / needed : 0);
       needed = tooTired = 0;
     }
-    if (chapterPaid || soldFirstBottle) state.story.chapter = Math.min(state.story.chapter + 1, chapterRules.length - 1);
+    if (chapterPaid) state.story.chapter = Math.min(state.story.chapter + 1, chapterRules.length - 1);
   }
   return run;
 }

@@ -1,4 +1,5 @@
 import { energyRules, timeRules } from '../data/rules.ts';
+import { yard } from '../data/yard.ts';
 import { forage, growHive, storeHoney } from './hives.ts';
 import { sellBox } from './honey.ts';
 import type { GameState } from './state.ts';
@@ -27,5 +28,6 @@ export function endOfDay(state: GameState, today: Today, ending: 'slept' | 'midn
   // 9. The next day starts.
   state.clock.day += 1;
   state.clock.minute = timeRules.wakeMinute;
+  Object.assign(state.player, yard.door);
   state.player.energy = ending === 'midnight' ? energyRules.afterMidnight : energyRules.max;
 }

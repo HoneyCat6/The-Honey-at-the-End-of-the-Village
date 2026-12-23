@@ -6,10 +6,13 @@ import type { Today } from './time.ts';
 
 export const isBlooming = (plant: Plant): boolean => plant.age >= plantRules[plant.kind].daysToBloom;
 
+/** True when this plant would give no nectar tonight only because it is dry. */
+export const needsWatering = (plant: Plant, today: Today): boolean =>
+  isBlooming(plant) && today.needsWater && !plant.watered;
+
 /** Step 1 of PRD 6.9: what this plant makes tonight. */
 export function nectarTonight(plant: Plant, today: Today): number {
-  if (!isBlooming(plant)) return 0;
-  if (today.needsWater && !plant.watered) return 0;
+  if (!isBlooming(plant) || needsWatering(plant, today)) return 0;
   return plantRules[plant.kind].nectar * seasonRules[today.season].nectar;
 }
 

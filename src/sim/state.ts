@@ -1,5 +1,6 @@
 import type { Grade, PlantKind } from '../data/rules.ts';
 import { energyRules, plantRules, startRules, timeRules } from '../data/rules.ts';
+import { solids, yard } from '../data/yard.ts';
 
 /** A single-flower honey is named after its plant. */
 export type HoneyType = PlantKind | 'rimba' | 'campur';
@@ -34,7 +35,10 @@ export interface Bottles {
 }
 
 export interface GameState {
-  player: { energy: number };
+  /** The starting number for all randomness, and where it is now. */
+  seed: number;
+  rng: number;
+  player: { x: number; z: number; energy: number };
   clock: { day: number; minute: number };
   money: number;
   plants: Plant[];
@@ -63,9 +67,11 @@ export const EPSILON = 1e-6;
 /** Rounds RM to the sen. */
 export const toSen = (rm: number): number => Math.round((rm + EPSILON) * 100) / 100;
 
-export function newGame(): GameState {
+export function newGame(seed = 1): GameState {
   return {
-    player: { energy: energyRules.max },
+    seed,
+    rng: seed,
+    player: { ...yard.door, energy: energyRules.max },
     clock: { day: 1, minute: timeRules.wakeMinute },
     money: startRules.money,
     plants: startRules.plants.map((plant, i) => ({
@@ -82,6 +88,8 @@ export function newGame(): GameState {
 export const nextId = (items: readonly { id: number }[]): number =>
   Math.max(0, ...items.map((item) => item.id)) + 1;
 
-/** Each plant and each hive uses one tile. */
+/** Each plant and each hive uses one tile. Buildings, trees and the yard's edge are not free either. */
 export const isTileUsed = (state: GameState, x: number, z: number): boolean =>
-  [...state.plants, ...state.hives].some((item) => item.x === x && item.z === z);
+  Math.max(Math.abs(x), Math.abs(z)) + 0.5 > yard.halfSize
+  || solids.some((box) => Math.abs(x - box.x) < (box.width + 1) / 2 && Math.abs(z - box.z) < (box.depth + 1) / 2)
+  || [...state.plants, ...state.hives].some((item) => item.x === x && item.z === z);

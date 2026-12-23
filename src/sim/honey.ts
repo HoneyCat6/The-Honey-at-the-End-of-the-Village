@@ -90,6 +90,8 @@ export function putInBox(state: GameState, type: HoneyType, grade: Grade, count:
 /** Step 7 of PRD 6.9. */
 export function sellBox(state: GameState, season: SeasonId): void {
   const earned = state.box.reduce((sum, { type, grade, count }) => sum + bottlePrice(type, grade, season) * count, 0);
+  // Selling the first bottle ends the Prologue (PRD 4.3). The story itself arrives in M5.
+  if (state.story.chapter === 0 && state.box.length > 0) state.story.chapter = 1;
   state.money = toSen(state.money + earned);
   state.box = [];
 }

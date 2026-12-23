@@ -55,7 +55,7 @@ describe('F3 planting and watering', () => {
       ['no-money', (s) => ((s.money = 7), plantSeed(s, 'airMata', 3, 3))],
       ['no-energy', (s) => ((s.player.energy = 5), plantSeed(s, 'airMata', 3, 3))],
       ['limit', (s) => {
-        for (let i = s.plants.length; i < 12; i++) addPlant(s, 'airMata', 10, i);
+        for (let i = s.plants.length; i < 12; i++) addPlant(s, 'airMata', 11, i);
         return plantSeed(s, 'airMata', 3, 3);
       }],
       ['no-energy', (s) => ((s.player.energy = 1), waterPlant(s, s.plants[0]!.id))],
@@ -66,7 +66,7 @@ describe('F3 planting and watering', () => {
       const result = act(state);
       expect(result).toEqual({ ok: false, reason });
       expect(state.plants.some((plant) => plant.x === 3 && plant.z === 3)).toBe(false);
-      expect(state.plants.some((plant) => plant.watered && plant.x < 10)).toBe(false);
+      expect(state.plants.some((plant) => plant.watered && plant.x < 11)).toBe(false);
     }
   });
 });
