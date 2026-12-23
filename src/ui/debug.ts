@@ -3,6 +3,7 @@ import { button, el } from './dom.ts';
 export interface DebugActions {
   skipDay(): void;
   addMoney(): void;
+  nextStep(): void;
   setSeed(seed: number): void;
   setHour(hour: number): void;
   stats(): { calls: number; triangles: number; bees: number; pixelRatio: number };
@@ -19,7 +20,8 @@ export function createDebugPanel(root: HTMLElement, actions: DebugActions): void
   root.append(el('details', { className: 'debug card' },
     el('summary', {}, 'Debug'),
     button('Skip day', actions.skipDay),
-    button('+RM100', actions.addMoney),
+    button('+RM1000', actions.addMoney),
+    button('Next step', actions.nextStep),
     seed,
     button('19:00', () => actions.setHour(19)),
     numbers,

@@ -1,10 +1,14 @@
-import type { PlantKind } from '../data/rules.ts';
+import type { PlantKind, SeasonId } from '../data/rules.ts';
 import { energyRules, hiveRules, plantRules } from '../data/rules.ts';
+import { chapterNames, freePlayTask, scenes } from '../data/story-text.ts';
 import type { TextKey } from '../data/text.ts';
-import { t } from '../data/text.ts';
+import { say, t } from '../data/text.ts';
 import { view } from '../data/view.ts';
+import { hiveCost } from '../sim/hives.ts';
 import type { Placement, Preview } from '../sim/preview.ts';
 import type { GameState } from '../sim/state.ts';
+import { currentStep, progress } from '../sim/story.ts';
+import { isNight } from '../sim/world.ts';
 import { button, el, money, short, whole } from './dom.ts';
 import type { IconName } from './icons.ts';
 import { icon } from './icons.ts';
@@ -28,6 +32,9 @@ export interface HudState {
   placement: Placement | undefined;
   preview: Preview | undefined;
   raining: boolean;
+  season: SeasonId;
+  /** Which way the story's next place is, and how many tiles away. */
+  way: { x: number; z: number; distance: number } | undefined;
 }
 
 export interface Hud {
@@ -52,13 +59,13 @@ function setText(element: HTMLElement, value: string): void {
   if (element.textContent !== value) element.textContent = value;
 }
 
-function previewLines(placement: Placement, preview: Preview): string[] {
+function previewLines(state: GameState, placement: Placement, preview: Preview): string[] {
   const lines: string[] = [];
   if (placement.what === 'plant') {
     const { cost, nectar, daysToBloom } = plantRules[placement.kind];
     lines.push(t('preview.plant', { name: t(`plant.${placement.kind}`), cost, nectar, days: daysToBloom }));
   } else {
-    lines.push(t('preview.hive', { cost: hiveRules.newHiveCost, loss: hiveRules.splitLoss }));
+    lines.push(t('preview.hive', { cost: hiveCost(state), loss: hiveRules.splitLoss }));
   }
   if (preview.refusal) lines.push(`✕ ${t(`refuse.${preview.refusal}`)}`);
   if (preview.refusal === 'occupied' || preview.refusal === 'limit' || preview.refusal === 'locked') return lines;
@@ -83,6 +90,7 @@ function previewLines(placement: Placement, preview: Preview): string[] {
 export function createHud(root: HTMLElement, actions: HudActions): Hud {
   const day = el('span', { id: 'day' });
   const weather = el('span', {});
+  const season = el('span', { className: 'wide-only' });
   const cash = el('span', { id: 'money' });
   const energyFill = el('div');
   const energyBar = el('span', { className: 'bar' }, energyFill);
@@ -94,8 +102,13 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   menu.id = 'menu';
   const pill = (...parts: Node[]) => el('span', { className: 'pill' }, ...parts);
   const top = el('div', { className: 'hud-top' },
-    pill(weather, day), pill(icon('coin'), cash), pill(icon('energy'), energyBar, energyText), menu);
+    pill(weather, day, season), pill(icon('coin'), cash), pill(icon('energy'), energyBar, energyText), menu);
 
+  const chapter = el('strong');
+  const taskText = el('span');
+  const arrow = el('span', { className: 'arrow', ariaHidden: 'true' }, '➤');
+  const distance = el('span', { className: 'distance' }, arrow, el('span'));
+  const task = el('p', { id: 'task', className: 'card' }, chapter, taskText, distance);
   const preview = el('div', { id: 'preview', className: 'card', hidden: true });
   const message = el('p', { id: 'toast', className: 'card', role: 'status' });
 
@@ -109,7 +122,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
   const seeds = el('div', { className: 'seeds', role: 'toolbar', ariaLabel: t('hud.plants'), hidden: true });
   const act = button('', actions.act);
   act.id = 'act';
-  root.append(el('div', { className: 'hud-head' }, top, el('div', { className: 'hud-info' }, preview, message)), act, el('div', { className: 'hud-bottom' }, seeds, toolBar));
+  root.append(el('div', { className: 'hud-head' }, top, el('div', { className: 'hud-info' }, task, preview, message)), act, el('div', { className: 'hud-bottom' }, seeds, toolBar));
 
   // After a click or tap, give the keyboard back to the game.
   root.addEventListener('click', (event) => {
@@ -125,13 +138,24 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     update(hud) {
       const { state } = hud;
       setText(day, `${t('hud.day', { day: state.clock.day })} · ${clockText(state.clock.minute)}`);
+      setText(season, `· ${t(`season.${hud.season}`)}`);
       setText(cash, `RM${money(state.money)}`);
       energyFill.style.width = `${(state.player.energy / energyRules.max) * 100}%`;
       energyBar.classList.toggle('low', state.player.energy < 20);
-      const sky: IconName = hud.raining ? 'rain' : state.clock.minute >= 19 * 60 ? 'moon' : 'sun';
+      const sky: IconName = hud.raining ? 'rain' : isNight(state) ? 'moon' : 'sun';
       if (sky !== weatherShown) weather.replaceChildren(icon(weatherShown = sky));
       setText(energyNumber, String(whole(state.player.energy)));
       toolButtons.forEach((made, i) => { made.ariaPressed = String(tools[i] === hud.tool); });
+
+      const step = currentStep(state);
+      const [have, need] = step ? progress(state, step) : [0, 1];
+      setText(chapter, say(chapterNames[state.story.chapter]!));
+      setText(taskText, say(step ? scenes[step.id].task : freePlayTask) + (need > 1 ? ` (${have}/${need})` : ''));
+      distance.hidden = !hud.way;
+      if (hud.way) {
+        arrow.style.rotate = `${Math.atan2(hud.way.z, hud.way.x)}rad`;
+        setText(distance.lastElementChild as HTMLElement, t('hud.tiles', { count: whole(hud.way.distance) }));
+      }
 
       seeds.hidden = hud.tool !== 'plant';
       const kinds = unlockedPlants(state).join();
@@ -149,7 +173,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
 
       setText(act, t(hud.actLabel));
       act.classList.toggle('idle', !hud.canAct);
-      const lines = hud.placement && hud.preview ? previewLines(hud.placement, hud.preview) : [];
+      const lines = hud.placement && hud.preview ? previewLines(state, hud.placement, hud.preview) : [];
       preview.hidden = lines.length === 0;
       if (lines.join() !== previewShown) {
         previewShown = lines.join();
@@ -159,7 +183,7 @@ export function createHud(root: HTMLElement, actions: HudActions): Hud {
     toast(text) {
       message.textContent = text;
       clearTimeout(toastTimer);
-      toastTimer = window.setTimeout(() => { message.textContent = ''; }, view.toastSeconds * 1000);
+      toastTimer = window.setTimeout(() => { message.textContent = ''; }, (view.toastSeconds + text.length / view.lettersPerSecond) * 1000);
     },
   };
 }

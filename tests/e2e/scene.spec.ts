@@ -9,6 +9,9 @@ test('opens a new game with no errors and nothing off screen', async ({ page }, 
   await expect(page.locator('#notice')).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath('title.png') });
   await page.getByRole('button', { name: 'Permainan baru' }).click();
+  await page.screenshot({ path: testInfo.outputPath('name.png') });
+  await page.locator('#name').fill('Shelly');
+  await page.locator('#start').click();
   await expect(page.locator('#day')).toContainText('Hari 1');
   await expect(page.locator('#money')).toHaveText('RM50');
   await expect(page.locator('.debug')).toHaveCount(0); // development builds only

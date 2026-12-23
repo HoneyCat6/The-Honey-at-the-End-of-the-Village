@@ -68,6 +68,7 @@ test('keeps separate slots', async ({ page }) => {
   await openWith(page, (state) => { state.money = 77; });
   await openSaves(page);
   await page.getByRole('listitem').nth(1).getByRole('button', { name: 'Mula baru' }).click();
+  await page.locator('#start').click();
   await expect(page.locator('#money')).toHaveText('RM50');
   await openSaves(page);
   await page.getByRole('listitem').nth(0).getByRole('button', { name: 'Main', exact: true }).click();

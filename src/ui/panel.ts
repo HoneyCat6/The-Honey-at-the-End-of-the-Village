@@ -4,7 +4,7 @@ import { button, el } from './dom.ts';
 export interface Panels {
   isOpen(): boolean;
   /** Shows one panel, replacing any other. `onClose` runs when the player closes it, also with Esc. */
-  open(title: string, content: (Node | string | false)[], onClose?: () => void): void;
+  open(title: string, content: (Node | string | false)[], onClose?: () => void, kind?: 'talk'): void;
   close(): void;
 }
 
@@ -24,9 +24,17 @@ export function createPanels(root: HTMLElement, onOpen: () => void = () => {}): 
     if (!dialog.open) finish();
   });
 
+  // E also presses the main button, so a conversation can be read with one key.
+  dialog.addEventListener('keydown', (event) => {
+    if (event.code !== 'KeyE' || event.repeat || event.target instanceof HTMLInputElement) return;
+    const next = dialog.querySelector<HTMLButtonElement>('.next');
+    if (next) next.click();
+  });
+
   return {
     isOpen: () => dialog.open,
-    open(title, content, onClose) {
+    open(title, content, onClose, kind) {
+      dialog.classList.toggle('talk', kind === 'talk');
       closed = onClose;
       const heading = el('h2', { id: 'panel-title', tabIndex: -1 }, title);
       dialog.setAttribute('aria-labelledby', 'panel-title');

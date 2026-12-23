@@ -1,9 +1,10 @@
 import type { PlantKind } from '../data/rules.ts';
-import { hiveRules } from '../data/rules.ts';
+import { hiveRules, plantRules, visitorRules } from '../data/rules.ts';
 import { t } from '../data/text.ts';
-import { storageLimitMl } from '../sim/hives.ts';
-import { bottlePrice, honeyType, putInBox, safeHarvestMl } from '../sim/honey.ts';
-import type { GameState, Hive } from '../sim/state.ts';
+import { hiveCost, storageLimitMl } from '../sim/hives.ts';
+import { bottlePrice, honeyType, labelBonus, putInBox, safeHarvestMl } from '../sim/honey.ts';
+import { isBlooming, needsWatering } from '../sim/plants.ts';
+import type { GameState, Hive, Plant } from '../sim/state.ts';
 import type { Today } from '../sim/time.ts';
 import { button, el, money, whole } from './dom.ts';
 import { honeyIcon } from './icons.ts';
@@ -12,8 +13,9 @@ import { closeButton } from './panel.ts';
 
 const actions = (...buttons: HTMLElement[]) => el('div', { className: 'actions' }, ...buttons);
 
-export function openHivePanel(panels: Panels, hive: Hive, onHarvest: () => void): void {
+export function openHivePanel(panels: Panels, state: GameState, hive: Hive, onHarvest: () => void, onGuard: () => void): void {
   const sources = (Object.entries(hive.sources) as [PlantKind, number][]).sort((a, b) => b[1] - a[1]);
+  const showGuard = state.story.chapter >= visitorRules.fromChapter.ants;
   const total = sources.reduce((sum, [, ml]) => sum + ml, 0);
   panels.open(t('hive.title', { n: hive.id }), [
     el('p', {}, t('hive.strength', { strength: hive.strength, max: hiveRules.maxStrength })),
@@ -24,13 +26,21 @@ export function openHivePanel(panels: Panels, hive: Hive, onHarvest: () => void)
     total > 0
       ? el('ul', {}, ...sources.map(([kind, ml]) => el('li', {}, `${t(`plant.${kind}`)}: ${whole((ml / total) * 100)}%`)))
       : el('p', {}, t('hive.noSources')),
-    actions(button(t('act.harvest'), onHarvest, 'primary'), closeButton(panels)),
+    hive.slowed && el('p', {}, t('hive.slowed')),
+    hive.roomy && el('p', {}, t('hive.roomy')),
+    showGuard && el('p', { id: 'hive-guard' }, hive.guardDays > 0 ? t('hive.guard', { days: hive.guardDays }) : t('hive.noGuard')),
+    el('p', { className: 'note' }, t('hive.splitHint', { cost: hiveCost(state) })),
+    actions(
+      button(t('act.harvest'), onHarvest, 'primary'),
+      ...(showGuard && hive.guardDays < visitorRules.guardDays ? [button(t('hive.fillGuard', { cost: visitorRules.guardCost }), onGuard)] : []),
+      closeButton(panels),
+    ),
   ]);
 }
 
 export function openBoxPanel(panels: Panels, state: GameState, today: Today, onPut: () => void): void {
   const row = ({ type, grade, count }: GameState['box'][number]) =>
-    t('box.row', { type: t(`honey.${type}`), grade, count, price: money(bottlePrice(type, grade, today.season)) });
+    t('box.row', { type: t(`honey.${type}`), grade, count, price: money(bottlePrice(type, grade, today.season) + labelBonus(state)) });
   const again = () => openBoxPanel(panels, state, today, onPut);
   const putAll = () => {
     for (const { type, grade, count } of [...state.bottles]) putInBox(state, type, grade, count);
@@ -59,5 +69,21 @@ export function openSleepPanel(panels: Panels, state: GameState, onSleep: () => 
   panels.open(t('sleep.title'), [
     unsold > 0 && el('p', {}, t('sleep.unsold', { count: unsold })),
     actions(button(t('sleep.yes'), onSleep, 'primary'), button(t('panel.cancel'), panels.close)),
+  ]);
+}
+
+export function openPlantPanel(panels: Panels, plant: Plant, today: Today, onRemove: () => void): void {
+  const { daysToBloom, nectar } = plantRules[plant.kind];
+  const name = t(`plant.${plant.kind}`);
+  panels.open(name, [
+    el('p', {}, isBlooming(plant) ? t('plant.blooming', { nectar }) : t('plant.growing', { days: daysToBloom - plant.age })),
+    needsWatering(plant, today) && el('p', {}, t('plant.dry')),
+    actions(
+      button(t('plant.remove'), () => panels.open(name, [
+        el('p', {}, t('plant.removeAsk', { name })),
+        actions(button(t('plant.remove'), onRemove, 'primary'), button(t('panel.cancel'), panels.close)),
+      ])),
+      closeButton(panels),
+    ),
   ]);
 }

@@ -204,7 +204,19 @@ button:disabled {
 }
 
 #task strong {
+  display: block;
   color: var(--teal);
+  font-size: 0.8rem;
+}
+
+.distance {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-left: 0.5rem;
+  color: var(--teal);
+  font-weight: 650;
+  white-space: nowrap;
 }
 
 #toast {
@@ -296,8 +308,16 @@ kbd {
     font-size: 0.875rem;
   }
 
+  .hud-top {
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+  }
+
   .pill {
-    padding: 0.1rem 0.5rem;
+    gap: 0.2rem;
+    padding: 0.1rem 0.4rem;
+    font-size: min(0.875rem, 3.7vw);
+    white-space: nowrap;
   }
 
   .bar {
@@ -481,6 +501,137 @@ kbd {
   width: 60%;
   min-height: 44px;
   accent-color: var(--teal);
+}
+
+/* Conversations sit low, so the people stay in view. */
+.panel.talk {
+  margin-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.panel.talk::backdrop {
+  background: #3b2a2033;
+}
+
+.speech {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 5.5rem;
+}
+
+.portrait {
+  flex: none;
+  width: 5rem;
+  height: 5rem;
+  border: 2.5px solid var(--bark);
+  border-radius: 18px;
+  background: #cfe8df;
+}
+
+.words {
+  font-size: 1.15rem;
+}
+
+.story .words {
+  font-style: italic;
+}
+
+.hearts {
+  color: #b52f49;
+  letter-spacing: 0.15em;
+}
+
+.news {
+  color: var(--teal);
+  font-weight: 650;
+}
+
+.news:empty {
+  display: none;
+}
+
+.answers {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.row > span {
+  flex: 1 1 12rem;
+}
+
+.row small,
+.fact small {
+  display: block;
+  font-size: 0.85rem;
+}
+
+.friend .portrait {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.unknown {
+  color: #6b5d50;
+  font-style: italic;
+}
+
+.fact {
+  padding: 0.45rem 0;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.9rem;
+}
+
+.polaroid {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.5rem 0.7rem;
+  border: 2px solid var(--bark);
+  background: #fff;
+}
+
+.polaroid .photo {
+  display: block;
+  width: 100%;
+}
+
+.polaroid figcaption {
+  display: grid;
+  gap: 0.2rem;
+  padding-top: 0.4rem;
+}
+
+.talk .polaroid {
+  width: min(16rem, 100%);
+  margin: 0 auto 0.5rem;
+}
+
+.new-game {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.new-game label {
+  display: grid;
+  gap: 0.2rem;
+  flex: 1;
+  min-width: 0;
+}
+
+.new-game input {
+  width: 100%;
+}
+
+.pick h3 {
+  margin-top: 0.6rem;
+}
+
+.swatch[aria-pressed='true'] {
+  outline: 4px solid var(--teal);
+  outline-offset: 2px;
 }
 
 /* ---------- harvest game ---------- */

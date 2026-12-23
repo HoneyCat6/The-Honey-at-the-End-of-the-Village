@@ -33,7 +33,7 @@ export async function chooseFile(page: Page, name: string, content: string): Pro
 export async function openWith(page: Page, change: (state: GameState) => void = () => {}, relaxed = false): Promise<void> {
   const state = newGame(7);
   change(state);
-  const save: Save = { version: 1, settings: { relaxed }, ...state };
+  const save: Save = { version: 2, ...state };
   await page.addInitScript(({ json, choices }) => {
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', 'yes');
