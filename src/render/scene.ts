@@ -3,18 +3,26 @@ import {
   PlaneGeometry, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, DoubleSide,
 } from 'three';
 import type { BufferGeometry } from 'three';
-import { hiveRules, plantRules } from '../data/rules.ts';
-import { daylight, palette as c, view } from '../data/view.ts';
-import { yard } from '../data/yard.ts';
+import { hiveRules, nightMinute, plantRules } from '../data/rules.ts';
+import { beardColor, looks } from '../data/looks.ts';
+import { daylight, lookColors, palette as c, view } from '../data/view.ts';
+import type { NpcId } from '../data/village.ts';
+import { buildingIds, npcIds, places } from '../data/village.ts';
 import { isRipe } from '../sim/honey.ts';
 import { isBlooming, needsWatering } from '../sim/plants.ts';
 import type { GameState } from '../sim/state.ts';
+import { hasFlag } from '../sim/state.ts';
+import { isHere } from '../sim/friends.ts';
 import type { Today } from '../sim/time.ts';
+import { geckoAt } from '../sim/visitors.ts';
+import { bearSpot, goalSpots, isGathering, npcSpot } from '../sim/world.ts';
 import { createBees } from './bees.ts';
+import type { Kit } from './kit.ts';
 import { createKit, discard } from './kit.ts';
-import { collectionBox, doorMat, fence, kampungHouse } from './models/buildings.ts';
-import { bananaPlant, bush, coconutPalm, dropMarker, grassTuft, hive, honeyMarker, plant, shadeTree, soil } from './models/nature.ts';
-import { person } from './models/people.ts';
+import { dropMarker, goalMarker, hive, honeyMarker, plant, soil } from './models/nature.ts';
+import { bear, gecko, person } from './models/people.ts';
+import { buildLand, buildProps, buildVillage, propsKey } from './scenery.ts';
+import { createRain, createWildBees } from './weather.ts';
 import { shared, toonMaterials } from './toon.ts';
 import { computeViewport } from './viewport.ts';
 
@@ -48,43 +56,7 @@ export interface SceneView {
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Everything in the yard that never changes during a game. */
-function scenery(): Group[] {
-  const flat = createKit();
-  flat.box(c.grass, [240, 0.1, 240], [0, -0.05, 0], { line: false });
-  flat.box(c.grassDark, [yard.halfSize * 2 + 1, 0.02, yard.halfSize * 2 + 1], [0, 0, 0], { line: false });
-  flat.box(c.path, [2, 0.03, 4.4], [0, 0.01, -5.6], { line: false });
-  flat.box(c.path, [6, 0.03, 1.2], [2.6, 0.012, -6], { line: false });
-
-  const tall = createKit();
-  tall.at(yard.house.x, 0, yard.house.z, () => kampungHouse(tall));
-  yard.trees.forEach(({ x, z }, i) => tall.at(x, 0, z, () => (i % 3 === 1 ? coconutPalm(tall, i % 2 ? 1 : -1) : shadeTree(tall, i % 3)), i * 1.3));
-
-  const low = createKit();
-  low.at(yard.collectionBox.x, 0, yard.collectionBox.z, () => collectionBox(low));
-  low.at(yard.door.x, 0, yard.door.z, () => doorMat(low));
-  const edge = yard.halfSize + 0.3;
-  low.at(-edge, 0, edge, () => fence(low, edge * 2));
-  low.at(-edge, 0, edge, () => fence(low, edge * 2), Math.PI / 2);
-  low.at(edge, 0, edge, () => fence(low, edge * 2), Math.PI / 2);
-  for (const [x, z, flower] of [[-5, -7.6, c.hibiscus], [-6.2, -7.8, c.amber], [6.6, -8.4, c.hibiscus], [-11, -9, c.violet], [11, 10.6, c.amber], [-11.2, 11, c.hibiscus]] as const) {
-    low.at(x, 0, z, () => bush(low, flower));
-  }
-  for (let i = 0; i < 70; i++) {
-    const [x, z] = [((i * 7.31) % 23) - 11.5, ((i * 4.77) % 23) - 11.5];
-    low.at(x, 0, z, () => grassTuft(low), i);
-  }
-  // A ring of trees outside the fence closes the view.
-  for (let i = 0; i < 34; i++) {
-    const turn = (i / 34) * Math.PI * 2;
-    const reach = 18 + (i % 4) * 1.8;
-    const [x, z] = [Math.sin(turn) * reach, Math.cos(turn) * reach];
-    tall.at(x, 0, z, () => (i % 5 === 0 ? coconutPalm(tall, 1) : i % 5 === 3 ? bananaPlant(tall) : shadeTree(tall, i % 3)), i, 1 + (i % 3) * 0.15);
-  }
-  return [flat.finish(), tall.finish({ tall: true }), low.finish()];
-}
-
-/** Builds the yard. Throws if the browser has no WebGL. */
+/** Builds the world. Throws if the browser has no WebGL. */
 export function createSceneView(canvas: HTMLCanvasElement): SceneView {
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   renderer.shadowMap.enabled = true;
@@ -102,13 +74,73 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
   sun.shadow.normalBias = 0.05;
   const reach = view.shadowReach;
   Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, near: 1, far: 60 });
-  scene.add(ambient, sun, sun.target, ...scenery());
+  scene.add(ambient, sun, sun.target, ...buildLand());
 
-  const playerKit = createKit();
-  person(playerKit, { shirt: c.amber, lower: c.forestTeal, hair: 'short', hairColor: c.bark });
-  const player = playerKit.finish();
+  const model = (make: (kit: Kit) => void): Group => {
+    const kit = createKit();
+    make(kit);
+    const made = kit.finish();
+    scene.add(made);
+    return made;
+  };
+  let player = new Group();
+  let playerDrawn = '';
+  const people = Object.fromEntries(npcIds.map((id) => [id, model((kit) => person(kit, looks[id], beardColor[id]))])) as Record<NpcId, Group>;
+  const bulan = model(bear);
+  const lizard = model(gecko);
   const bees = createBees();
-  scene.add(player, bees.mesh);
+  const wild = createWildBees();
+  const rain = createRain();
+  scene.add(bees.mesh, wild.mesh, rain.mesh);
+
+  /** Things that are rebuilt only when what they show has changed. */
+  const drawn = new Map<string, { key: string; groups: Group[] }>();
+  function redraw(name: string, key: string, make: () => Group[]): void {
+    const old = drawn.get(name);
+    if (old?.key === key) return;
+    old?.groups.forEach(discard);
+    const groups = make();
+    scene.add(...groups);
+    drawn.set(name, { key, groups });
+  }
+
+  function drawVillage({ state }: World): void {
+    for (const id of buildingIds) redraw(id, String(state.buildings.includes(id)), () => buildVillage(state, id));
+    redraw('props', propsKey(state), () => buildProps(state));
+    const { look } = state.player;
+    if (JSON.stringify(look) !== playerDrawn) {
+      playerDrawn = JSON.stringify(look);
+      discard(player);
+      const covered = look.hair === 'tudung' || look.hair === 'songkok';
+      player = model((kit) => person(kit, {
+        skin: lookColors.skin[look.skin]!, shirt: lookColors.shirt[look.shirt]!, lower: look.shirt === 1 ? c.bark : c.forestTeal,
+        hair: look.hair, hairColor: look.hair === 'tudung' ? c.riceCream : covered ? '#2A2A33' : c.bark,
+      }));
+    }
+    const { start, perFamily } = view.saturation;
+    shared.saturation.value = Math.min(1, start + state.story.chapter * perFamily);
+  }
+
+  function drawPeople({ state, player: at }: World): void {
+    for (const id of npcIds) {
+      const figure = people[id];
+      figure.visible = isHere(state, id);
+      const spot = npcSpot(state, id);
+      const near = Math.hypot(at.x - spot.x, at.z - spot.z) < 3;
+      figure.position.set(spot.x, calm.matches ? 0 : Math.abs(Math.sin(elapsed * 1.6 + spot.x)) * 0.03, spot.z);
+      const turn = near ? Math.atan2(at.x - spot.x, at.z - spot.z) : isGathering(state) ? Math.PI : 0;
+      figure.rotation.y += Math.sin(turn - figure.rotation.y) * 0.15;
+    }
+    const den = bearSpot(state);
+    bulan.visible = Boolean(den);
+    if (den) {
+      bulan.position.set(den.x, 0, den.z);
+      bulan.rotation.y = Math.atan2(at.x - den.x, at.z - den.z);
+    }
+    const bothered = geckoAt(state);
+    lizard.visible = Boolean(bothered);
+    if (bothered) lizard.position.set(bothered.x + 0.55, 0, bothered.z + 0.35);
+  }
 
   let garden = new Group();
   let markers = new Group();
@@ -133,7 +165,7 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
       if (thirsty) signs.at(x, 1.75, z, () => dropMarker(signs));
     }
     for (const item of state.hives) {
-      plants.at(item.x, 0, item.z, () => hive(plants, item.strength, false));
+      plants.at(item.x, 0, item.z, () => hive(plants, item.strength, item.roomy, item.guardDays > 0));
       if (isRipe(item)) signs.at(item.x, 1.95, item.z, () => honeyMarker(signs));
     }
     garden = plants.finish();
@@ -167,20 +199,21 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
   camera.far = view.camera.far;
 
   const mixed = { sun: new Color(), sky: new Color() };
-  function light(minute: number, at: Point): number {
+  function light(minute: number, at: Point, lampsOut: boolean, raining: boolean): number {
     const next = Math.max(1, daylight.findIndex((key) => key.minute >= minute));
     const [a, b] = [daylight[next - 1]!, daylight[next]!];
     const part = Math.min(1, Math.max(0, (minute - a.minute) / (b.minute - a.minute)));
     const blend = (from: number, to: number) => from + (to - from) * part;
     sky.set(a.sky).lerp(mixed.sky.set(b.sky), part);
+    if (raining) sky.lerp(mixed.sky.set('#7F939B'), 0.6);
     scene.fog!.color.copy(sky);
     sun.color.set(a.sun).lerp(mixed.sun.set(b.sun), part);
-    sun.intensity = blend(a.sunPower, b.sunPower);
+    sun.intensity = blend(a.sunPower, b.sunPower) * (raining ? 0.6 : 1);
     ambient.intensity = blend(a.skyPower, b.skyPower);
     // The light follows the player in whole steps, so shadow edges do not shimmer.
     sun.target.position.set(Math.round(at.x), 0, Math.round(at.z));
     sun.position.copy(sun.target.position).add(new Vector3(-9, 18, 9));
-    const lamps = blend(a.lamps, b.lamps);
+    const lamps = lampsOut ? 0 : blend(a.lamps, b.lamps);
     toonMaterials.glow.color.setScalar(0.45 + 0.75 * lamps);
     return lamps;
   }
@@ -221,14 +254,28 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
       elapsed += world.seconds;
       watchSpeed(world.seconds);
       drawGarden(world);
-      const lamps = light(world.state.clock.minute, world.player);
+      drawVillage(world);
+      drawPeople(world);
+      const goalsNow = goalSpots(world.state);
+      redraw('goals', JSON.stringify(goalsNow), () => {
+        const kit = createKit();
+        for (const { x, z } of goalsNow) kit.at(x, 2.35, z, () => goalMarker(kit));
+        return [kit.finish({ shadow: false })];
+      });
+      const lampsOut = isGathering(world.state);
+      const night = world.state.clock.minute >= nightMinute;
+      const lamps = light(lampsOut ? view.finaleMinute : world.state.clock.minute, world.player, lampsOut, world.today.raining);
+      rain.update(world.today.raining ? world.player : undefined, elapsed);
+      wild.update(hasFlag(world.state, 'finale') ? places.motherTree : undefined, elapsed);
 
       if (world.walking) steps += world.seconds * 11;
       const hop = world.walking && !calm.matches ? Math.abs(Math.sin(steps)) * 0.09 : 0;
       player.position.set(world.player.x, hop, world.player.z);
       player.rotation.set(0, Math.atan2(world.facing.x, world.facing.z), hop * Math.sin(steps) * 0.6);
-      markers.position.y = calm.matches ? 0 : Math.sin(elapsed * 2.5) * 0.07;
-      bees.update(world.state, world.today, calm.matches ? 1.3 : elapsed, Math.max(0, 1 - lamps * 1.4) * (world.today.season === 'tengkujuh' ? 0.4 : 1));
+      const float = calm.matches ? 0 : Math.sin(elapsed * 2.5) * 0.07;
+      markers.position.y = float;
+      drawn.get('goals')!.groups[0]!.position.y = float * 2;
+      bees.update(world.state, world.today, calm.matches ? 1.3 : elapsed, night ? 0 : Math.max(0, 1 - lamps * 1.4) * (world.today.raining ? 0.4 : 1));
 
       const [x, y, z] = view.camera.offset;
       camera.position.set(world.player.x + x, y, world.player.z + z);
