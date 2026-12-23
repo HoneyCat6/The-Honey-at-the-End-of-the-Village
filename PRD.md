@@ -304,8 +304,10 @@ Price = base x honey type x season.
 | Channel | Available | Rule |
 |---|---|---|
 | Collection box | Start | Sells anything overnight at the normal price |
-| Order board | Ch. 1 | 3 open orders; each asks for a type, grade and quantity in 2 to 4 days; pays 25% extra |
-| Parcels | Ch. 3 | Larger orders, 5 or more bottles, paid the next day |
+| Order board | Ch. 1 | 3 open orders; each asks for a type, grade (or better) and quantity in 2 to 4 days; pays 25% extra |
+| Parcels | After the bridge opens | Larger orders, 5 to 8 bottles, packed at the shed and paid the next day with the same 25% extra |
+
+Orders only ask for honey that the player's own plants could make. One new order arrives each morning.
 
 Missing an order has no penalty beyond losing the bonus.
 
@@ -317,7 +319,7 @@ Missing an order has no penalty beyond losing the bonus.
 | Gecko | Ch. 2 | Lowers growth for one day | Shine the torch until it leaves |
 | Si Bulan the bear | Ch. 4 | Opens one strong hive | Leave fruit at the forest edge; 5 offerings make friends |
 
-Threats appear on at most one night in three before Chapter 4. A warning is shown at dusk. The bear can never be harmed, and it never harms the player.
+Threats appear on at most one night in three, in every chapter. Each morning decides who comes that night, so the warning and the placement preview are always right. A warning is shown at dusk. The bear can never be harmed, and it never harms the player.
 
 ### 6.7 Friendship and village restoration
 
@@ -327,6 +329,27 @@ Threats appear on at most one night in three before Chapter 4. A warning is show
 | Rewards | New dialogue, a recipe or tool, and the family's photo |
 | Restoration | Pay the cost, wait one night, then see the building reopen |
 | Visible change | Every reopened building adds lights, sounds, people and flowers to the village |
+
+**Friendship.** Levels start at 5, 15, 30, 50 and 75 points. A talk gives 1, a gift bottle 3, a favourite honey 5 and an order 6. From level 3 each friend helps out:
+
+| Friend | Help |
+|---|---|
+| Nek Jah | Watering uses 1 energy |
+| Kak Yam | Meals give 20 more energy |
+| Ravi | New hives cost RM10 less |
+| Mei Ling | RM1 more for every bottle in the box |
+| Cikgu Suria | Harvesting uses 2 less energy |
+| Pak Su Mat | Digging uses 2 less energy |
+| Zul | Free fruit |
+
+**Village shops.**
+
+| Where | What |
+|---|---|
+| Warung | One meal a day, RM6 for 40 energy. Fruit for the bear, RM4, from Chapter 4 |
+| Workshop | Watering cans that also water 1 (RM60) or 2 (RM250) tiles around, a honey box with 50% more storage (RM60 a hive), 5 yard decorations |
+
+**The clearing.** In Chapter 5, 8 plants must be in bloom around the mother tree. Up to 16 fit there, and they do not count towards the yard's limit. Plants can be dug up to make room, but nothing is paid back.
 
 ### 6.8 Pacing check
 
@@ -361,9 +384,9 @@ Sleeping, or falling asleep at midnight, runs these steps in this exact order. T
 | 4 | Nectar becomes honey, up to the storage limit. Sources are added to the hive's record |
 | 5 | Hives that filled 70% or more of their capacity grow |
 | 6 | Night visitors act |
-| 7 | The collection box is sold |
+| 7 | The collection box is sold, and yesterday's parcels are paid |
 | 8 | Plants age by one day, watering resets, today's harvest count resets, water guards lose one day, order deadlines drop by one |
-| 9 | Day goes up by one, time is 6:00, energy resets, the game saves |
+| 9 | Day goes up by one, time is 6:00, energy resets, a paid building opens, a new order arrives, tonight's visitor is chosen, the game saves |
 
 | Detail | Rule |
 |---|---|
@@ -499,6 +522,8 @@ interface SaveV1 {
 - Every format change gets a version number and an upgrade function.
 - The previous save is kept as a backup before any upgrade.
 
+**Version 2** (M5) is the current format. It adds the player's look, all fields above that M2 left out, tonight's visitor, story flags, the ending, shop items and totals. Settings moved out of the save to the device. `src/save/schema.ts` is the exact definition, and `tests/unit/save/version-1.json` is a real old save used to test the upgrade.
+
 ### 9.4 Performance budget
 
 | Item | Limit |
@@ -620,6 +645,9 @@ Never cut the placement preview, saving or touch controls.
 | 11 | Fun check (M3) | Skipped for now, so the whole game could be built first. Still worth doing with 5 friends before telling many people about it | Decided |
 | 12 | Settings | Language, relaxed mode, text size and volumes belong to the device, not to one save | Default |
 | 13 | Packages for M4b | `vite-plugin-pwa` for offline play and the Fredoka font. Together about 35 KB more to download | Default |
+| 14 | Seasons | On from day 1. It rains during the step where the player follows Si Bulan, so nobody waits for the monsoon | Default |
+| 15 | M5 to M7 built together | They share one story engine and one save format, so they were built on one branch. The first public release can be the whole game | Default |
+| 16 | Chapter 1 pacing | Average player: day 14 buying cheap plants first, day 16 to 17 buying the best first. Target is day 10 to 14. Four single changes were tried and moved it by a day at most, so numbers were left alone until people have played | Default |
 
 Defaults apply unless changed. None of them blocks M0 to M3.
 
