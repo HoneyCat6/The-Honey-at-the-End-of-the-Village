@@ -246,6 +246,8 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
         z: previous.z + (state.player.z - previous.z) * between,
       },
       facing,
+      walking: previous.x !== state.player.x || previous.z !== state.player.z,
+      seconds,
       ghost: placing && { ...tile, allowed: !preview?.refusal },
       range: placing ? tile : rangeCentre(),
     });
@@ -275,6 +277,8 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
       skipDay: sleep,
       addMoney: () => { state.money += 100; },
       setSeed: (seed) => { state.seed = state.rng = seed; },
+      setHour: (hour) => { state.clock.minute = hour * 60; },
+      stats: scene.stats,
     }));
   }
 }
