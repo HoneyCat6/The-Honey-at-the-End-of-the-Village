@@ -99,18 +99,18 @@ export const chapterRules: readonly { cost: number; plants: number; hives: numbe
   { cost: 2800, plants: 50, hives: 14 },
 ];
 
-/** 6.0. The yard layout is a placeholder until M2 places things in the scene. */
+/** 6.0. Close enough to the door to be on screen when a new game starts. */
 export const startRules: {
   money: number;
   hive: { x: number; z: number; strength: number; storedMl: number };
   plants: readonly { kind: PlantKind; x: number; z: number }[];
 } = {
   money: 50,
-  hive: { x: 0, z: 0, strength: 2, storedMl: 150 },
+  hive: { x: 0, z: -3, strength: 2, storedMl: 150 },
   plants: [
-    { kind: 'airMata', x: 1, z: 0 },
-    { kind: 'belimbing', x: 0, z: 1 },
-    { kind: 'belimbing', x: -1, z: 0 },
+    { kind: 'airMata', x: 1, z: -3 },
+    { kind: 'belimbing', x: 0, z: -2 },
+    { kind: 'belimbing', x: -1, z: -3 },
   ],
 };
 
@@ -143,3 +143,6 @@ export const minigameRules = {
 /** 9.2 and 9.3 */
 export const gameLoopRules = { updatesPerSecond: 30, maxFrameSeconds: 0.5 } as const;
 export const saveRules = { slots: 3, autosaveSeconds: 60, maxImportBytes: 200 * 1024 } as const;
+
+/** 6.1: the first release stays in Kemarau. */
+export const releaseRules = { seasons: false } as const;

@@ -21,7 +21,7 @@ export interface HiveForecast {
 }
 
 export interface Preview {
-  /** Why it cannot be placed right now. The forecast is then missing. */
+  /** Why it cannot be placed right now. The forecast is missing only when the tile itself is no good. */
   refusal?: Refusal;
   /** For a hive: nectar in range tonight and at full bloom. For a plant: its own. */
   nectarTonight: number;
@@ -42,11 +42,18 @@ export const placeHive = (state: GameState, x: number, z: number) =>
  * rules run the night, so the forecast cannot disagree with the next morning.
  */
 export function previewPlacement(state: GameState, placement: Placement, x: number, z: number, today: Today): Preview {
-  const placed = structuredClone(state);
-  const result = placement.what === 'hive'
-    ? placeHive(placed, x, z)
-    : plantSeed(placed, placement.kind, x, z);
-  if (!result.ok) return { refusal: result.reason, nectarTonight: 0, nectarInBloom: 0, hives: [] };
+  const place = (game: GameState) => (placement.what === 'hive' ? placeHive(game, x, z) : plantSeed(game, placement.kind, x, z));
+  let placed = structuredClone(state);
+  const result = place(placed);
+  const refusal = result.ok ? undefined : result.reason;
+  if (refusal) {
+    // Still show what it would bring, so the player knows what to save up for.
+    placed = structuredClone(state);
+    placed.money = placed.player.energy = Infinity;
+    const parent = strongestHive(placed);
+    if (parent) parent.strength = Math.max(parent.strength, hiveRules.splitNeedsStrength);
+    if (!place(placed).ok) return { refusal, nectarTonight: 0, nectarInBloom: 0, hives: [] };
+  }
 
   const inBloom = structuredClone(placed);
   for (const plant of inBloom.plants) Object.assign(plant, { age: plantRules[plant.kind].daysToBloom, watered: true });
@@ -74,5 +81,5 @@ export function previewPlacement(state: GameState, placement: Placement, x: numb
     const plants = placement.what === 'hive' ? game.plants.filter((plant) => inRange({ x, z }, plant)) : [game.plants.at(-1)!];
     return plants.reduce((sum, plant) => sum + nectarTonight(plant, today), 0);
   };
-  return { nectarTonight: offered(placed), nectarInBloom: offered(inBloom), hives };
+  return { ...(refusal && { refusal }), nectarTonight: offered(placed), nectarInBloom: offered(inBloom), hives };
 }

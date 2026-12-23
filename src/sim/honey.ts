@@ -1,6 +1,6 @@
 import type { Grade, PlantKind, SeasonId } from '../data/rules.ts';
 import { energyRules, hiveRules, honeyRules, priceRules, seasonRules } from '../data/rules.ts';
-import { scaleSources } from './hives.ts';
+import { nectarCapacity, scaleSources, storageLimitMl } from './hives.ts';
 import type { Bottles, GameState, Hive, HoneyType, Result } from './state.ts';
 import { done, EPSILON, refuse, toSen } from './state.ts';
 
@@ -25,6 +25,11 @@ export function safeHarvestMl(hive: Hive): number {
   if (hive.takenTodayMl > safeToday + EPSILON) return hive.storedMl;
   return Math.max(0, safeToday - hive.takenTodayMl);
 }
+
+/** Worth a visit: it can fill a bottle safely, or tonight's honey may not fit. */
+export const isRipe = (hive: Hive): boolean =>
+  safeHarvestMl(hive) >= honeyRules.bottleMl
+  || hive.storedMl + nectarCapacity(hive) * hiveRules.mlPerNectar > storageLimitMl(hive);
 
 /**
  * Takes honey and bottles it. Taking more than is safe is refused with 'over-harvest' until the

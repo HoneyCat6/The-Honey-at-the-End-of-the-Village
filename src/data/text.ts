@@ -1,10 +1,13 @@
-/** All player-facing text, by key. Malay first; English arrives with F17. */
+/**
+ * All player-facing text, by key. Malay first; English arrives with F17.
+ * DRAFT: every line is for Shelly to edit, except names that come from the PRD.
+ * {curly} parts are filled in by the game.
+ */
 export const text = {
-  // DRAFT: for Shelly to edit.
-  'scene.label': 'Halaman kampung yang masih kosong',
-  // DRAFT: for Shelly to edit.
+  'scene.label': 'Halaman kampung',
   'error.webgl': 'Maaf, pelayar ini tak dapat paparkan 3D. Cuba kemas kini atau guna pelayar lain.',
-  // Honey names, from PRD 6.2 and 6.3.
+
+  // Honey and plant names, from PRD 6.2 and 6.3.
   'honey.airMata': 'Madu Air Mata Pengantin',
   'honey.belimbing': 'Madu Belimbing Buluh',
   'honey.rambutan': 'Madu Rambutan',
@@ -12,4 +15,123 @@ export const text = {
   'honey.senduduk': 'Madu Senduduk',
   'honey.rimba': 'Madu Rimba',
   'honey.campur': 'Madu Campur',
+  'plant.airMata': 'Air mata pengantin',
+  'plant.belimbing': 'Belimbing buluh',
+  'plant.rambutan': 'Rambutan',
+  'plant.gelam': 'Gelam',
+  'plant.senduduk': 'Senduduk',
+
+  'hud.day': 'Hari {day}',
+  'hud.energy': 'Tenaga',
+  'hud.menu': 'Menu',
+  'hud.tools': 'Alat',
+  'hud.plants': 'Pilih benih',
+  'time.morning': 'pagi',
+  'time.noon': 'tengah hari',
+  'time.evening': 'petang',
+  'time.night': 'malam',
+
+  'tool.hand': 'Tangan',
+  'tool.plant': 'Tanam',
+  'tool.water': 'Siram',
+  'tool.harvest': 'Tuai',
+  'tool.hive': 'Sarang',
+
+  'act.none': 'Guna',
+  'act.look': 'Lihat sarang',
+  'act.plant': 'Tanam',
+  'act.water': 'Siram',
+  'act.harvest': 'Tuai madu',
+  'act.hive': 'Letak sarang',
+  'act.door': 'Tidur',
+  'act.box': 'Buka peti',
+
+  'refuse.not-found': 'Tak ada apa-apa di sini.',
+  'refuse.locked': 'Benih ini belum ada.',
+  'refuse.occupied': 'Tempat ini tak boleh guna.',
+  'refuse.limit': 'Halaman dah penuh buat masa ini.',
+  'refuse.no-money': 'Duit tak cukup.',
+  'refuse.no-energy': 'Dah penat. Esok sambung lagi.',
+  'refuse.already-watered': 'Yang ini dah basah.',
+  'refuse.too-weak': 'Perlu satu koloni berkekuatan 3 dulu.',
+  'refuse.not-enough-honey': 'Belum ada madu untuk dituai.',
+  'refuse.not-enough-bottles': 'Botol tak cukup.',
+  'refuse.over-harvest': 'Bahagian selamat hari ini dah habis.',
+
+  'preview.plant': '{name} · RM{cost} · {nectar} nektar sehari, kembang selepas {days} malam',
+  'preview.hive': 'Sarang baru · RM{cost} · koloni terkuat hilang {loss} kekuatan',
+  'preview.nectar': 'Nektar dalam jarak: {tonight} malam ini, {bloom} bila semua kembang',
+  'preview.none': 'Tiada sarang dalam jarak bunga ini.',
+  'preview.nectarNone': 'Tiada bunga dalam jarak sarang ini.',
+  'preview.tomorrow': 'Esok: {ml} ml, {type}',
+  'preview.bloom': 'Bila semua kembang: {ml} ml sehari, {type}',
+  'preview.hiveName': 'Sarang {n}',
+  'preview.more': '+{n} sarang lagi',
+
+  'hive.title': 'Sarang {n}',
+  'hive.strength': 'Kekuatan koloni: {strength} daripada {max}',
+  'hive.stored': 'Madu: {ml} ml daripada {limit} ml',
+  'hive.safe': 'Selamat dituai hari ini: {ml} ml',
+  'hive.type': 'Jenis: {type}',
+  'hive.sources': 'Asal nektar',
+  'hive.noSources': 'Asal madu ini tak diketahui.',
+
+  'game.title': 'Tuai madu',
+  'game.help': 'Gerakkan muncung ke balang madu. Jangan sentuh anak lebah.',
+  'game.arena': 'Dalam sarang. Guna tetikus, jari atau anak panah.',
+  'game.time': 'Masa: {seconds} saat',
+  'game.relaxed': 'Mod santai, tiada had masa',
+  'game.pots': 'Balang: {count} (selamat: {safe})',
+  'game.touches': 'Anak lebah disentuh: {count}',
+  'game.finish': 'Selesai',
+  'game.skip': 'Langkau (gred B)',
+  'game.warnTitle': 'Tinggalkan sikit untuk lebah?',
+  'game.warn': 'Kalau ambil lagi hari ini, koloni akan hilang 1 kekuatan.',
+  'game.more': 'Ambil lagi',
+  'game.result': 'Gred {grade} · {type} · {ml} ml',
+  'game.nothing': 'Tiada madu diambil.',
+
+  'box.title': 'Peti jualan',
+  'box.help': 'Semua dalam peti dijual malam ini.',
+  'box.empty': 'Belum ada botol. Tuai madu dulu.',
+  'box.yours': 'Botol awak',
+  'box.inside': 'Dalam peti',
+  'box.row': '{type}, gred {grade} · {count} botol · RM{price} sebotol',
+  'box.leftover': 'Baki {type}, gred {grade}: {ml} ml, tunggu cukup 100 ml',
+  'box.one': 'Masuk 1',
+  'box.all': 'Masuk semua',
+
+  'sleep.title': 'Tidur sampai pagi?',
+  'sleep.unsold': 'Ada {count} botol belum masuk peti jualan.',
+  'sleep.yes': 'Tidur',
+  'sleep.morning': 'Hari {day}. Madu baru: {ml} ml. Jualan: RM{money}.',
+  'sleep.midnight': 'Awak tertidur di luar. Nek Jah bawa awak balik.',
+
+  'menu.title': 'Menu',
+  'menu.resume': 'Sambung main',
+  'menu.relaxed': 'Mod santai: tuai madu tanpa had masa',
+  'menu.slots': 'Simpanan',
+  'menu.slot': 'Slot {n}: hari {day}, RM{money}',
+  'menu.slotCurrent': 'Slot {n}: hari {day}, RM{money} (sedang main)',
+  'menu.slotEmpty': 'Slot {n}: kosong',
+  'menu.slotBroken': 'Slot {n}: tak dapat dibaca',
+  'menu.play': 'Main',
+  'menu.new': 'Mula baru',
+  'menu.export': 'Simpan ke fail',
+  'menu.import': 'Buka fail simpanan',
+  'menu.replaceNew': 'Mula baru di slot {n}? Simpanan lama di situ akan hilang.',
+  'menu.replaceFile': 'Fail ini hari {day}, RM{money}. Ganti slot {n} dengan fail ini?',
+  'menu.replace': 'Ganti',
+  'menu.badFile': 'Fail ini rosak atau bukan simpanan. Simpanan awak tak berubah.',
+  'save.failed': 'Pelayar tak dapat simpan. Guna "Simpan ke fail" dalam menu.',
+  'save.broken': 'Slot {n} tak dapat dibaca. Satu salinan disimpan, dan awak mula semula.',
+
+  'panel.close': 'Tutup',
+  'panel.cancel': 'Batal',
 } as const;
+
+export type TextKey = keyof typeof text;
+
+export function t(key: TextKey, values: Record<string, string | number> = {}): string {
+  return text[key].replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole));
+}
