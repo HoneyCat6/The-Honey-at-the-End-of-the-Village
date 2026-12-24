@@ -1,13 +1,13 @@
 import {
-  Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane,
+  Color, DirectionalLight, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, PCFShadowMap, PerspectiveCamera, Plane, Quaternion,
   PlaneGeometry, Raycaster, RingGeometry, Scene, SRGBColorSpace, Vector2, Vector3, WebGLRenderer, DoubleSide,
 } from 'three';
 import type { BufferGeometry } from 'three';
-import { hiveRules, nightMinute, plantRules } from '../data/rules.ts';
+import { ballRules, hiveRules, nightMinute, plantRules, playerRules } from '../data/rules.ts';
 import { beardColor, looks } from '../data/looks.ts';
 import { daylight, lookColors, palette as c, view } from '../data/view.ts';
 import type { NpcId } from '../data/village.ts';
-import { buildingIds, npcIds, places } from '../data/village.ts';
+import { buildingIds, npcIds, places, townsfolk } from '../data/village.ts';
 import { isRipe } from '../sim/honey.ts';
 import { isBlooming, needsWatering } from '../sim/plants.ts';
 import type { GameState } from '../sim/state.ts';
@@ -16,11 +16,16 @@ import { isHere } from '../sim/friends.ts';
 import type { Today } from '../sim/time.ts';
 import { geckoAt } from '../sim/visitors.ts';
 import { bearSpot, goalSpots, isGathering, npcSpot } from '../sim/world.ts';
+import type { Ball } from '../sim/ball.ts';
+import { createAmbient } from './ambient.ts';
 import { createBees } from './bees.ts';
+import { createHens } from './hens.ts';
 import type { Kit } from './kit.ts';
 import { createKit, discard } from './kit.ts';
 import { dropMarker, goalMarker, hive, honeyMarker, plant, soil } from './models/nature.ts';
-import { bear, gecko, person } from './models/people.ts';
+import type { Held } from './models/people.ts';
+import { bear, gecko, person, rattanBall } from './models/people.ts';
+import { poseBear, posePerson } from './poses.ts';
 import { buildLand, buildProps, buildVillage, propsKey } from './scenery.ts';
 import { createRain, createWildBees } from './weather.ts';
 import { shared, toonMaterials } from './toon.ts';
@@ -37,7 +42,13 @@ export interface World {
   today: Today;
   player: Point;
   facing: Point;
-  walking: boolean;
+  /** 0 is standing still, 1 is full speed. */
+  speed: number;
+  /** Carried in the hand. */
+  held: Held | undefined;
+  /** Goes up by one each time the player uses something. */
+  uses: number;
+  ball: Ball;
   /** The tile something would be placed on. */
   ghost: (Point & { allowed: boolean }) | undefined;
   /** Centre of the foraging circle, when it is shown. */
@@ -85,8 +96,23 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
   };
   let player = new Group();
   let playerDrawn = '';
-  const people = Object.fromEntries(npcIds.map((id) => [id, model((kit) => person(kit, looks[id], beardColor[id]))])) as Record<NpcId, Group>;
-  const bulan = model(bear);
+  const show = (figure: Group): Group => {
+    scene.add(figure);
+    return figure;
+  };
+  const people = Object.fromEntries(npcIds.map((id) => [id, show(person(looks[id], beardColor[id]))])) as Record<NpcId, Group>;
+  const families = townsfolk.map(({ look, x, z, turn }) => {
+    const figure = show(person(look));
+    figure.position.set(x, 0, z);
+    figure.rotation.y = turn;
+    return figure;
+  });
+  const bulan = show(bear());
+  const hens = createHens();
+  hens.figures.forEach(show);
+  const ball = model((kit) => rattanBall(kit, ballRules.size));
+  const small = createAmbient();
+  scene.add(...small.meshes);
   const lizard = model(gecko);
   const bees = createBees();
   const wild = createWildBees();
@@ -104,38 +130,76 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
     drawn.set(name, { key, groups });
   }
 
-  function drawVillage({ state }: World): void {
+  function drawVillage({ state, held }: World): void {
     for (const id of buildingIds) redraw(id, String(state.buildings.includes(id)), () => buildVillage(state, id));
     redraw('props', propsKey(state), () => buildProps(state));
     const { look } = state.player;
-    if (JSON.stringify(look) !== playerDrawn) {
-      playerDrawn = JSON.stringify(look);
+    const drawing = JSON.stringify([look, held]);
+    if (drawing !== playerDrawn) {
+      playerDrawn = drawing;
       discard(player);
       const covered = look.hair === 'tudung' || look.hair === 'songkok';
-      player = model((kit) => person(kit, {
+      player = show(person({
         skin: lookColors.skin[look.skin]!, shirt: lookColors.shirt[look.shirt]!, lower: look.shirt === 1 ? c.bark : c.forestTeal,
         hair: look.hair, hairColor: look.hair === 'tudung' ? c.riceCream : covered ? '#2A2A33' : c.bark,
-      }));
+      }, undefined, held));
     }
     const { start, perFamily } = view.saturation;
     shared.saturation.value = Math.min(1, start + state.story.chapter * perFamily);
   }
 
-  function drawPeople({ state, player: at }: World): void {
-    for (const id of npcIds) {
+  /** When each person last greeted the player, so they wave once for each visit. */
+  const greetings = new Map<string, { since: number; ready: boolean }>();
+  /** 0 to 1, for the raised arm. */
+  function wave(who: string, far: number): number {
+    const greeting = greetings.get(who) ?? { since: -Infinity, ready: true };
+    greetings.set(who, greeting);
+    if (greeting.ready && far < view.waveDistance) Object.assign(greeting, { since: elapsed, ready: false });
+    if (far > view.waveDistance * 1.5) greeting.ready = true;
+    const part = (elapsed - greeting.since) / view.waveSeconds;
+    return part < 1 ? Math.min(1, Math.sin(part * Math.PI) * 2.5) : 0;
+  }
+  const turnTo = (figure: Group, wanted: number, seconds: number, pace: number): void => {
+    const left = wanted - figure.rotation.y;
+    figure.rotation.y += Math.atan2(Math.sin(left), Math.cos(left)) * (1 - Math.exp(-seconds * pace));
+  };
+
+  function drawPeople({ state, player: at, seconds }: World): void {
+    const time = calm.matches ? 1.3 : elapsed;
+    townsfolk.forEach(({ building, x, z, turn, does }, i) => {
+      const figure = families[i]!;
+      figure.visible = state.buildings.includes(building);
+      if (!figure.visible) return;
+      const far = Math.hypot(at.x - x, at.z - z);
+      turnTo(figure, far < 2.5 ? Math.atan2(at.x - x, at.z - z) : turn, seconds, 6);
+      // Three quick jumps, then a rest.
+      const beat = (time * 2.2 + i * 1.9) % 7;
+      const jump = does === 'hop' && !calm.matches && beat < 3 ? Math.sin((beat % 1) * Math.PI) : 0;
+      figure.position.y = jump * 0.22;
+      posePerson(figure, { time, seed: i + 10, cheer: jump, wave: does === 'wave' ? wave(`family${i}`, far) : 0 });
+    });
+    npcIds.forEach((id, i) => {
       const figure = people[id];
       figure.visible = isHere(state, id);
       const spot = npcSpot(state, id);
-      const near = Math.hypot(at.x - spot.x, at.z - spot.z) < 3;
-      figure.position.set(spot.x, calm.matches ? 0 : Math.abs(Math.sin(elapsed * 1.6 + spot.x)) * 0.03, spot.z);
-      const turn = near ? Math.atan2(at.x - spot.x, at.z - spot.z) : isGathering(state) ? Math.PI : 0;
-      figure.rotation.y += Math.sin(turn - figure.rotation.y) * 0.15;
-    }
+      if (!figure.visible) return;
+      const far = Math.hypot(at.x - spot.x, at.z - spot.z);
+      figure.position.set(spot.x, 0, spot.z);
+      turnTo(figure, far < 3 ? Math.atan2(at.x - spot.x, at.z - spot.z) : isGathering(state) ? Math.PI : 0, seconds, 9);
+      posePerson(figure, { time, seed: i, wave: isGathering(state) ? 0 : wave(id, far) });
+    });
     const den = bearSpot(state);
     bulan.visible = Boolean(den);
     if (den) {
-      bulan.position.set(den.x, 0, den.z);
-      bulan.rotation.y = Math.atan2(at.x - den.x, at.z - den.z);
+      // Walks to the next place on the trail, but does not cross the whole map.
+      const [x, z] = [den.x - bulan.position.x, den.z - bulan.position.z];
+      const far = Math.hypot(x, z);
+      const step = Math.min(far, seconds * 3);
+      const walks = far > 0.01 && far < 8 && !calm.matches;
+      if (walks) bulan.position.set(bulan.position.x + (x / far) * step, 0, bulan.position.z + (z / far) * step);
+      else bulan.position.set(den.x, 0, den.z);
+      turnTo(bulan, walks ? Math.atan2(x, z) : Math.atan2(at.x - den.x, at.z - den.z), seconds, 7);
+      poseBear(bulan, time, walks ? 1 : 0);
     }
     const bothered = geckoAt(state);
     lizard.visible = Boolean(bothered);
@@ -247,6 +311,43 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
   const ground = new Plane(new Vector3(0, 1, 0), 0);
   let elapsed = 0;
   let steps = 0;
+  let speed = 0;
+  let usesSeen = 0;
+  let usedAt = -Infinity;
+  /** Where the butterflies go: bushes near the house, and everything in bloom. */
+  const bushes = [{ x: -5, z: -7.6 }, { x: 6.6, z: -8.4 }, { x: 11, z: 10.6 }];
+  const lastBall = new Vector3();
+  const roll = new Quaternion();
+
+  function drawPlayer(world: World, day: number): void {
+    const { player: at, facing, seconds } = world;
+    speed += (world.speed - speed) * (1 - Math.exp(-seconds * 18));
+    const before = Math.floor(steps / Math.PI);
+    if (world.speed > 0) steps += Math.PI * view.stepsPerTile * playerRules.speed * world.speed * seconds;
+    if (Math.floor(steps / Math.PI) > before && world.speed > 0.5 && !world.today.raining && !calm.matches) {
+      small.puff({ x: at.x - facing.x * 0.15, z: at.z - facing.z * 0.15 });
+    }
+    if (world.uses !== usesSeen) {
+      usesSeen = world.uses;
+      usedAt = elapsed;
+    }
+    const part = (elapsed - usedAt) / view.useSeconds;
+    player.position.set(at.x, 0, at.z);
+    turnTo(player, Math.atan2(facing.x, facing.z), seconds, 16);
+    posePerson(player, { time: elapsed, seed: 0, stride: steps, speed, use: part < 1 ? Math.sin(part * Math.PI) : 0, holding: Boolean(world.held) });
+
+    const { x, y, z } = world.ball;
+    ball.position.set(x, y + ballRules.size, z);
+    const [dx, dz] = [x - lastBall.x, z - lastBall.z];
+    const moved = Math.hypot(dx, dz);
+    if (moved > 0 && moved < 1) ball.quaternion.premultiply(roll.setFromAxisAngle(new Vector3(dz / moved, 0, -dx / moved), moved / ballRules.size));
+    lastBall.set(x, y, z);
+
+    const flowers = world.state.plants.filter(isBlooming);
+    small.update({ player: at, time: calm.matches ? 1.3 : elapsed, seconds, day, raining: world.today.raining, flowers: [...bushes, ...flowers] });
+    const night = world.state.clock.minute >= nightMinute;
+    hens.update(world.state, [at, ...(Math.hypot(world.ball.vx, world.ball.vz) > 1 ? [world.ball] : [])], night, calm.matches ? 1.3 : elapsed, seconds);
+  }
 
   return {
     resize,
@@ -268,10 +369,10 @@ export function createSceneView(canvas: HTMLCanvasElement): SceneView {
       rain.update(world.today.raining ? world.player : undefined, elapsed);
       wild.update(hasFlag(world.state, 'finale') ? places.motherTree : undefined, elapsed);
 
-      if (world.walking) steps += world.seconds * 11;
-      const hop = world.walking && !calm.matches ? Math.abs(Math.sin(steps)) * 0.09 : 0;
-      player.position.set(world.player.x, hop, world.player.z);
-      player.rotation.set(0, Math.atan2(world.facing.x, world.facing.z), hop * Math.sin(steps) * 0.6);
+      shared.time.value = calm.matches ? 0 : elapsed;
+      shared.wind.value = calm.matches ? 0 : world.today.raining ? view.wind.rain : view.wind.dry;
+      shared.clouds.value = world.today.raining ? 0 : view.cloudShade * (1 - lamps);
+      drawPlayer(world, 1 - lamps);
       const float = calm.matches ? 0 : Math.sin(elapsed * 2.5) * 0.07;
       markers.position.y = float;
       drawn.get('goals')!.groups[0]!.position.y = float * 2;

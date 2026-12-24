@@ -50,6 +50,7 @@ export const stored = (page: Page, slot = 1): Promise<Save> =>
 
 /** Opening the menu saves, so this reads the game as it is right now. */
 export async function saveNow(page: Page): Promise<Save> {
+  await page.waitForTimeout(150); // the player takes a moment to stop
   await page.locator('#menu').click();
   const save = await stored(page);
   await page.getByRole('button', { name: 'Sambung main' }).click();

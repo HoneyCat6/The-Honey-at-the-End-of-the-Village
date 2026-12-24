@@ -1,7 +1,7 @@
 import type { Effect } from './audio/audio.ts';
 import { createSound } from './audio/audio.ts';
 import type { PlantKind } from './data/rules.ts';
-import { plantRules, releaseRules, saveRules, visitorRules } from './data/rules.ts';
+import { plantRules, playerRules, releaseRules, saveRules, visitorRules } from './data/rules.ts';
 import type { Lang, TextKey } from './data/text.ts';
 import { say, setLang, t } from './data/text.ts';
 import type { Line } from './data/story-text.ts';
@@ -20,11 +20,12 @@ import { fromSave, toSave } from './save/schema.ts';
 import { readSettings, writeSettings } from './save/settings.ts';
 import { currentSlot, readSlot, slotNumbers, writeSlot } from './save/slots.ts';
 import type { Night } from './sim/day.ts';
+import { newBall, stepBall } from './sim/ball.ts';
 import { endOfDay } from './sim/day.ts';
 import { countTalk } from './sim/friends.ts';
 import { harvest, honeyType } from './sim/honey.ts';
 import { openHive } from './sim/minigame.ts';
-import { movePlayer } from './sim/movement.ts';
+import { walk } from './sim/movement.ts';
 import { plantSeed, removePlant, waterPlant } from './sim/plants.ts';
 import type { Placement, Preview } from './sim/preview.ts';
 import { placeHive, previewPlacement } from './sim/preview.ts';
@@ -76,6 +77,11 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
   let plantKind: PlantKind = 'airMata';
   let facing = { x: 0, z: 1 };
   let previous = { x: 0, z: 0 };
+  /** Not saved: the player starts each session standing, and the ball starts each day in its place. */
+  let velocity = { x: 0, z: 0 };
+  let ball = newBall();
+  let previousBall = { ...ball };
+  let uses = 0;
   let saveWarned = false;
 
   /** The day whose dusk warning has been shown. */
@@ -169,9 +175,17 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
   function begin(next: GameState): void {
     state = next;
     warnedDay = 0;
+    standStill();
+    if (!unlockedPlants(state).includes(plantKind)) plantKind = 'airMata';
+  }
+
+  /** At the door, or wherever a loaded game was saved. */
+  function standStill(): void {
     facing = { x: 0, z: 1 };
     previous = { ...state.player };
-    if (!unlockedPlants(state).includes(plantKind)) plantKind = 'airMata';
+    velocity = { x: 0, z: 0 };
+    ball = newBall();
+    previousBall = { ...ball };
   }
 
   function showNumbers(): void {
@@ -252,6 +266,7 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
       case 'junk': {
         setFlag(state, spot.flag);
         sound.play('dig');
+        uses += 1;
         const { length } = junkLeft(state);
         if (length > 0) hud.toast(t('junk.left', { count: length }));
         return;
@@ -302,7 +317,10 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
   function report(result: Result, effect?: Effect): void {
     if (!result.ok) hud.toast(t(`refuse.${result.reason}`));
     if (!result.ok) sound.play('no');
-    else if (effect) sound.play(effect);
+    else if (effect) {
+      sound.play(effect);
+      uses += 1;
+    }
   }
 
   function chooseTool(next: Tool): void {
@@ -401,8 +419,7 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
     if (opened) news.push(t('morning.opened', { name: say(buildingNames[opened]) }));
     hud.toast(news.join(' '));
     sound.play(opened ? 'build' : earned > 0 ? 'coin' : 'morning');
-    facing = { x: 0, z: 1 };
-    previous = { ...state.player };
+    standStill();
     save();
   }
 
@@ -450,20 +467,23 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
 
   let sinceStep = 0;
   const loop = createFixedLoop((seconds) => {
-    if (title || panels.isOpen()) return; // time stops in every panel (PRD 6.1)
+    if (title || panels.isOpen()) { // time stops in every panel (PRD 6.1)
+      velocity = { x: 0, z: 0 };
+      return;
+    }
     previous = { ...state.player };
+    previousBall = { ...ball };
     const keys = keyboard.direction();
     const direction = keys.x || keys.z ? keys : touch.direction();
     const length = Math.hypot(direction.x, direction.z);
-    if (length > 0) {
-      facing = { x: direction.x / length, z: direction.z / length };
-      movePlayer(state, direction, seconds);
-      sinceStep += seconds;
-      if (sinceStep > 0.29) {
-        sinceStep = 0;
-        sound.play('step');
-      }
+    if (length > 0) facing = { x: direction.x / length, z: direction.z / length };
+    walk(state, velocity, direction, seconds);
+    sinceStep += Math.hypot(velocity.x, velocity.z) * seconds * view.stepsPerTile;
+    if (sinceStep > 1) {
+      sinceStep -= 1;
+      sound.play('step');
     }
+    if (stepBall(state, ball, velocity, seconds)) sound.play('kick');
     // Time also waits on the last evening, so nobody misses it.
     const night = isGathering(state) ? undefined : advanceClock(state, seconds, today());
     if (night) morning(night);
@@ -523,7 +543,15 @@ export function startGame(canvas: HTMLCanvasElement, root: HTMLElement, scene: S
         z: previous.z + (state.player.z - previous.z) * between,
       },
       facing,
-      walking: previous.x !== state.player.x || previous.z !== state.player.z,
+      speed: Math.min(1, Math.hypot(velocity.x, velocity.z) / playerRules.speed),
+      held: title || tool === 'hand' ? undefined : tool,
+      uses,
+      ball: {
+        ...ball,
+        x: previousBall.x + (ball.x - previousBall.x) * between,
+        y: previousBall.y + (ball.y - previousBall.y) * between,
+        z: previousBall.z + (ball.z - previousBall.z) * between,
+      },
       seconds,
       ghost: placing && { ...tile, allowed: !preview?.refusal },
       range: placing ? tile : rangeCentre(),

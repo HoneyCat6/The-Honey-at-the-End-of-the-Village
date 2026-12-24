@@ -14,33 +14,93 @@ function around(count: number, radius: number, make: (x: number, z: number, turn
 
 /** A round shade tree. `kind` changes the shape a little, so a row of trees looks natural. */
 export function shadeTree(kit: Kit, kind: number): void {
-  kit.tube(c.wood, 0.2, 0.34, 2, [0, 1, 0]);
-  kit.ball(c.leaf, 1.25, [0, 2.9, 0], { stretch: [1.1, 0.85, 1.1] });
-  kit.ball(c.leafLight, 0.8, [0.75 - kind * 0.3, 3.4, 0.35]);
-  kit.ball(c.leafDeep, 0.75, [-0.8, 2.6, 0.25 + kind * 0.15]);
+  kit.sway(0.014, () => {
+    kit.tube(c.wood, 0.2, 0.34, 2, [0, 1, 0]);
+    around(3, 0.3, (x, z, turn) => kit.cone(c.wood, 0.16, 0.5, [x, 0.12, z], { turn: [Math.cos(turn) * 0.7, 0, -Math.sin(turn) * 0.7], sides: 5 }), kind);
+    // Layers of leaves, wide at the bottom, with darker ones underneath.
+    around(4, 0.72, (x, z, _turn, i) => kit.ball(i % 2 ? c.leafDeep : c.leaf, 0.78, [x, 2.45 + (i % 2) * 0.12, z], { stretch: [1.1, 0.8, 1.1] }), kind);
+    kit.ball(c.leaf, 0.95, [0.1 - kind * 0.1, 3.15, 0], { stretch: [1.1, 0.85, 1.1] });
+    kit.ball(c.leafLight, 0.62, [0.12 * kind - 0.1, 3.8, 0.05]);
+    // Single leaves catch the light.
+    around(8, 1, (x, z, turn, i) => {
+      const [out, y] = i % 3 === 0 ? [0.95, 3.35] : i % 3 === 1 ? [1.32, 2.75] : [0.6, 3.9];
+      kit.cone(i % 4 === 3 ? c.amber : c.leafLight, 0.19, 0.5, [x * out, y, z * out], { turn: [Math.cos(turn) * 2.2, 0, -Math.sin(turn) * 2.2], sides: 3, stretch: [1, 1, 0.4], line: false });
+    }, kind * 0.4);
+  });
 }
 
 export function coconutPalm(kit: Kit, lean: number): void {
-  for (let i = 0; i < 5; i++) kit.tube(c.woodLight, 0.15, 0.19, 0.85, [lean * i * i * 0.05, 0.4 + i * 0.8, 0], { turn: [0, 0, -lean * i * 0.09] });
-  kit.at(lean * 1.1, 4.1, 0, () => {
-    around(7, 0.85, (x, z, turn) => kit.box(c.leaf, [0.34, 0.07, 1.8], [x, 0.05, z], { turn: [0.42, turn, 0] }));
-    around(3, 0.22, (x, z) => kit.ball(c.wood, 0.17, [x, -0.18, z]));
+  kit.sway(0.018, () => {
+    for (let i = 0; i < 5; i++) kit.tube(c.woodLight, 0.15, 0.19, 0.85, [lean * i * i * 0.05, 0.4 + i * 0.8, 0], { turn: [0, 0, -lean * i * 0.09] });
+    kit.at(lean * 1.1, 4.1, 0, () => {
+      // Each frond rises, then hangs, and gets narrower towards its tip.
+      around(8, 0, (_x, _z, turn, i) => kit.at(0, 0, 0, () => {
+        const color = i % 2 ? c.leaf : c.leafLight;
+        kit.box(color, [0.26, 0.06, 0.85], [0, 0.12, 0.4], { turn: [-0.22, 0, 0] });
+        kit.box(color, [0.38, 0.05, 0.8], [0, 0.06, 1.12], { turn: [0.4, 0, 0] });
+        kit.box(color, [0.22, 0.05, 0.6], [0, -0.33, 1.66], { turn: [0.95, 0, 0] });
+      }, turn));
+      around(3, 0.22, (x, z) => kit.ball(c.wood, 0.17, [x, -0.18, z]));
+    });
   });
 }
 
 export function bananaPlant(kit: Kit): void {
-  kit.tube(c.leafLight, 0.13, 0.2, 1.3, [0, 0.65, 0]);
-  around(6, 0.5, (x, z, turn, i) => kit.box(i % 2 ? c.leaf : c.leafLight, [0.42, 0.05, 1.25], [x, 1.55, z], { turn: [0.5, turn, 0] }));
+  kit.sway(0.035, () => {
+    kit.tube(c.leafLight, 0.13, 0.2, 1.3, [0, 0.65, 0]);
+    around(6, 0, (_x, _z, turn, i) => kit.at(0, 1.3, 0, () => {
+      const color = i % 2 ? c.leaf : c.leafLight;
+      kit.box(color, [0.36, 0.05, 0.8], [0, 0.2, 0.36], { turn: [-0.5, 0, 0] });
+      kit.box(color, [0.46, 0.05, 0.75], [0, 0.22, 1.04], { turn: [0.45, 0, 0] });
+    }, turn));
+    kit.cone(c.berry, 0.1, 0.3, [0.2, 1.15, 0.25], { turn: [Math.PI, 0, 0], sides: 6 });
+  });
 }
 
 export function bush(kit: Kit, flower?: string): void {
-  kit.ball(c.leafDeep, 0.42, [0, 0.3, 0]);
-  kit.ball(c.leaf, 0.32, [0.32, 0.24, 0.1]);
-  if (flower) around(4, 0.34, (x, z) => kit.ball(flower, 0.09, [x, 0.5, z], { detail: 0, line: false }), 0.4);
+  kit.sway(0.045, () => {
+    kit.ball(c.leafDeep, 0.42, [0, 0.3, 0]);
+    kit.ball(c.leaf, 0.32, [0.32, 0.24, 0.1]);
+    if (flower) around(4, 0.34, (x, z) => kit.ball(flower, 0.09, [x, 0.5, z], { detail: 0, line: false }), 0.4);
+  });
 }
 
 export function grassTuft(kit: Kit): void {
-  for (const x of [-0.1, 0, 0.1]) kit.cone(c.grassDark, 0.05, 0.3, [x, 0.14, x * 0.5], { turn: [0, 0, -x * 3], sides: 4, line: false });
+  kit.sway(0.14, () => {
+    for (const [x, z, height] of [[-0.15, 0.03, 0.26], [-0.05, -0.05, 0.42], [0.06, 0.05, 0.34], [0.16, -0.02, 0.22]] as const) {
+      kit.cone(c.grassBlade, 0.05, height, [x, height / 2, z], { turn: [z * 2, 0, -x * 1.6], sides: 3, line: false });
+    }
+  });
+}
+
+/** Three small wild flowers. */
+export function wildflower(kit: Kit, color: string): void {
+  kit.sway(0.14, () => {
+    for (const [x, z, height] of [[0, 0, 0.26], [0.16, 0.08, 0.2], [-0.12, 0.12, 0.17]] as const) {
+      kit.cone(c.leaf, 0.035, height, [x, height / 2, z], { sides: 3, line: false });
+      kit.ball(color, 0.055, [x, height, z], { detail: 0, line: false });
+    }
+  });
+}
+
+/** Tall grass at the water's edge. */
+export function reeds(kit: Kit): void {
+  kit.sway(0.08, () => {
+    around(5, 0.18, (x, z, _turn, i) => {
+      const height = 0.7 + (i % 3) * 0.22;
+      kit.cone(i % 2 ? c.leaf : c.leafLight, 0.05, height, [x, height / 2, z], { turn: [z * 0.6, 0, -x * 0.6], sides: 4, line: false });
+      if (i % 2) kit.tube(c.wood, 0.035, 0.035, 0.16, [x * 1.4, height, z * 1.4], { sides: 5, line: false });
+    });
+  });
+}
+
+export function rock(kit: Kit, size: number): void {
+  kit.ball(c.stone, size, [0, size * 0.2, 0], { stretch: [1.25, 0.65, 1], turn: [0, size * 9, 0] });
+}
+
+export function lilyPad(kit: Kit, flower: boolean): void {
+  kit.tube(c.leaf, 0.3, 0.3, 0.03, [0, 0.05, 0], { sides: 9, line: false });
+  if (flower) kit.cone(c.hibiscus, 0.12, 0.14, [0.04, 0.13, 0], { turn: [Math.PI, 0, 0], sides: 6, line: false });
 }
 
 /** The soil under a plant. Darker when wet, so watering is easy to see. */
@@ -52,7 +112,7 @@ export function soil(kit: Kit, wet: boolean): void {
 export function plant(kit: Kit, kind: PlantKind, grown: number, blooming: boolean, thirsty: boolean): void {
   const size = 0.35 + 0.65 * grown;
   const droop = thirsty ? 0.18 : 0;
-  kit.at(0, 0.06, 0, () => {
+  kit.sway(0.06, () => kit.at(0, 0.06, 0, () => {
     switch (kind) {
       case 'airMata': // a climber on a bamboo frame
         for (const x of [-0.3, 0.3]) kit.tube(c.woodPale, 0.035, 0.035, 1.1, [x, 0.55, 0], { sides: 5 });
@@ -82,7 +142,7 @@ export function plant(kit: Kit, kind: PlantKind, grown: number, blooming: boolea
         if (blooming) around(5, 0.3, (x, z) => kit.cone(c.violet, 0.14, 0.12, [x, 0.66, z], { turn: [Math.PI, 0, 0], sides: 5 }));
         break;
     }
-  }, 0, size);
+  }, 0, size));
 }
 
 /** A log hive with a honey box and a small roof. Kelulut build a tube at the door. */

@@ -8,6 +8,11 @@ export function gable(kit: Kit, color: string, width: number, depth: number, ris
   const tilt = Math.atan2(rise, depth / 2);
   for (const side of [1, -1]) {
     kit.box(color, [width, 0.16, slope + 0.2], [0, y + rise / 2, (side * depth) / 4], { turn: [side * tilt, 0, 0] });
+    // Ribs, as on a zinc roof. Small roofs stay plain.
+    const ribs = width > 3 ? Math.round(width / 0.55) : 0;
+    for (let i = 1; i < ribs; i++) {
+      kit.box(color, [0.07, 0.07, slope + 0.2], [-width / 2 + (i * width) / ribs, y + rise / 2 + 0.1, (side * depth) / 4 + side * 0.04], { turn: [side * tilt, 0, 0], line: false });
+    }
   }
   kit.box(c.woodPale, [width + 0.1, 0.14, 0.22], [0, y + rise + 0.06, 0]);
 }
@@ -29,7 +34,10 @@ export function kampungHouse(kit: Kit): void {
   kit.ball(c.amber, 0.07, [0.38, 1.45, 1.52], { detail: 0, line: false });
   for (const x of [-2.5, 2.5]) windowPane(kit, x, 1.75, 1.42);
   for (const x of [-3.8, -1, 1, 3.8]) kit.box(c.woodPale, [0.14, 1.9, 0.14], [x, 1.6, 1.85]);
-  for (const x of [-2.4, 2.4]) kit.box(c.woodPale, [2.7, 0.1, 0.1], [x, 1.15, 1.85]);
+  for (const x of [-2.4, 2.4]) {
+    kit.box(c.woodPale, [2.7, 0.1, 0.1], [x, 1.15, 1.85]);
+    for (let i = -3; i <= 3; i++) kit.box(c.woodPale, [0.07, 0.46, 0.05], [x + i * 0.38, 0.88, 1.85], { line: false });
+  }
   gable(kit, c.roof, 8.8, 5, 1.5, 2.7);
   for (let i = 0; i < 2; i++) kit.box(c.woodPale, [1.5, 0.2, 0.35], [0, 0.42 - i * 0.22, 2.1 + i * 0.3]);
   kit.ball(c.lamp, 0.13, [1, 2.35, 1.95], { glow: true });

@@ -2,7 +2,7 @@ import type { Instrument, Note } from './tune.ts';
 import { stepsPerBar, writeBar } from './tune.ts';
 
 export type Effect =
-  | 'step' | 'dig' | 'plant' | 'water' | 'coin' | 'pop' | 'touch' | 'place' | 'no' | 'page' | 'good' | 'morning' | 'talk' | 'build';
+  | 'step' | 'kick' | 'dig' | 'plant' | 'water' | 'coin' | 'pop' | 'touch' | 'place' | 'no' | 'page' | 'good' | 'morning' | 'talk' | 'build';
 
 /** What can be heard around the player right now. All levels are 0 to 1. */
 export interface Surroundings {
@@ -151,6 +151,7 @@ export function createSound(): Sound {
 
   const sounds: Record<Effect, (at: number) => void> = {
     step: (at) => hiss(effects, 420, at, 0.06, 0.1),
+    kick: (at) => { tone(effects, 'triangle', 210, at, 0.09, 0.2, 0.003, 120); hiss(effects, 900, at, 0.04, 0.12); },
     dig: (at) => { hiss(effects, 300, at, 0.16, 0.5, 'lowpass'); hiss(effects, 1100, at + 0.05, 0.1, 0.12); },
     plant: (at) => { hiss(effects, 300, at, 0.14, 0.45, 'lowpass'); tone(effects, 'sine', 330, at + 0.12, 0.16, 0.14, 0.01, 520); },
     water: (at) => { for (let i = 0; i < 5; i++) tone(effects, 'sine', 700 + i * 130, at + i * 0.05, 0.09, 0.07, 0.005, 420 + i * 90); hiss(effects, 1800, at, 0.3, 0.1); },

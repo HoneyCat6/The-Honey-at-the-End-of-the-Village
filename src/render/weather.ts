@@ -12,7 +12,12 @@ export interface Weather {
   update(at: Point | undefined, seconds: number): void;
 }
 
-const spread = (i: number, step: number): number => (i * step) % 1;
+/** Spreads numbers evenly without randomness. */
+export const spread = (i: number, step: number): number => (i * step) % 1;
+
+/** Repeats something around a moving middle, while it stays in place on the ground. */
+export const wrapAround = (value: number, middle: number, size: number): number =>
+  ((((value - middle) % size) + size * 1.5) % size) - size / 2 + middle;
 
 /** Thin streaks that fall around the player. */
 export function createRain(): Weather {
@@ -26,9 +31,8 @@ export function createRain(): Weather {
       mesh.visible = Boolean(at);
       if (!at) return;
       for (let i = 0; i < count; i++) {
-        // Fixed to the ground, so walking moves through the rain instead of carrying it along.
-        const wrap = (value: number, middle: number) => ((((value - middle) % 26) + 39) % 26) - 13 + middle;
-        dummy.position.set(wrap(spread(i, 0.618) * 26, at.x), 11 - ((seconds * 15 + spread(i, 0.37) * 11) % 11), wrap(spread(i, 0.77) * 26, at.z));
+        // Walking moves through the rain instead of carrying it along.
+        dummy.position.set(wrapAround(spread(i, 0.618) * 26, at.x, 26), 11 - ((seconds * 15 + spread(i, 0.37) * 11) % 11), wrapAround(spread(i, 0.77) * 26, at.z, 26));
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
       }

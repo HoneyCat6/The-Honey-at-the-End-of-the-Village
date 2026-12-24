@@ -8,6 +8,12 @@ export const palette = {
 
   grass: '#8DB35E',
   grassDark: '#6E9A50',
+  grassLight: '#97BC67',
+  grassMid: '#83AB58',
+  grassYard: '#79A657',
+  grassBlade: '#5C9440',
+  pathEdge: '#B08D5C',
+  pathStone: '#BF9F6D',
   path: '#D8BC8A',
   leaf: '#5E9650',
   leafLight: '#93BF5C',
@@ -50,7 +56,7 @@ export const view = {
     near: 0.5,
     far: 140,
     /** From the player. */
-    offset: [0, 12, 10],
+    offset: [0, 10.4, 9.8],
   },
   shadowSize: 1024,
   /** How far around the player shadows are drawn. */
@@ -64,6 +70,20 @@ export const view = {
   holdMs: 300,
   joystickRadius: 56,
   bees: { most: 210, perStrength: 6, secondsPerTrip: 5 },
+  /** How many of each small thing is drawn around the player. */
+  ambient: { butterflies: 16, fireflies: 36, leaves: 14, rings: 60, puffs: 8 },
+  /** Nek Jah's hens. Distances are in tiles, speeds in tiles per second. */
+  hens: { home: { x: -6, z: -5.4 }, roam: 3.6, walk: 0.9, run: 3, scared: 1.3 },
+  /** Footsteps for each tile walked. The legs and the sound both use it. */
+  stepsPerTile: 1,
+  /** How strongly plants move. Rain brings more wind. */
+  wind: { dry: 1, rain: 2 },
+  /** How dark cloud shadows are at noon. */
+  cloudShade: 0.14,
+  /** Seconds a tool movement and a greeting take, and how close someone must be for a wave. */
+  useSeconds: 0.45,
+  waveSeconds: 1.8,
+  waveDistance: 5,
   /** Wild bees around the mother tree after the finale. They share the limit of 300. */
   wildBees: 90,
   rainDrops: 260,
