@@ -436,6 +436,9 @@ Sleeping, or falling asleep at midnight, runs these steps in this exact order. T
 | Camera | Third person, raised angle; trees fade when they hide the player |
 | Bees | Small instanced dots with simple flight paths between real plants and hives, so foraging is visible |
 | Models | Built in code from basic shapes |
+| People | Big heads with eyes, brows, cheeks and a smile, softly shaded. Arms, legs and heads move; the chosen tool is in the player's hand; villagers breathe, blink, look around and wave once when the player comes near |
+| Living world | Wind in the trees and grass, plants that lean away from the player, a flowing river, cloud shadows, butterflies by day, fireflies at night, rings where rain lands. All of it stands still with reduced motion |
+| Hens | Nek Jah's hens come back one by one after the Prologue. They only wander about |
 | Music | Generated in code. A few notes in the Prologue, with one instrument added per returning family |
 | Effects | Hive hum rises with colony strength; rain, river, footsteps, coins |
 
@@ -460,6 +463,8 @@ The growing music and returning colour are the game's signature. They cost littl
 | Unit tests | Vitest | Works directly with Vite |
 | Browser tests | Playwright | Checks real play on desktop and mobile sizes |
 | Hosting | GitHub Pages, deployed by GitHub Actions | Code and hosting in one account, one thing to maintain |
+
+Movement and the rattan ball use a few rules in `src/sim/movement.ts` and `src/sim/ball.ts`. Trunks and people are round, buildings are boxes, and whatever is in the way pushes the player sideways, so nobody sticks.
 
 Not needed: a physics engine, React, a database or a login.
 
@@ -648,6 +653,8 @@ Never cut the placement preview, saving or touch controls.
 | 14 | Seasons | On from day 1. It rains during the step where the player follows Si Bulan, so nobody waits for the monsoon | Default |
 | 15 | M5 to M7 built together | They share one story engine and one save format, so they were built on one branch. The first public release can be the whole game | Default |
 | 16 | Chapter 1 pacing | Average player: day 14 buying cheap plants first, day 16 to 17 buying the best first. Target is day 10 to 14. Four single changes were tried and moved it by a day at most, so numbers were left alone until people have played | Default |
+| 17 | Living world | Smooth walking, solid people, a ball to kick, moving figures, hens, wind and water. Only for feeling: no price, honey, dialogue or save changes. The ball's place is not saved. Plants and hives can still be walked through, so a full yard never blocks the way | Default |
+| 18 | Look and feel references | Irfan sent three pictures of Dusun Tok Wan as references. Only general qualities were used (big heads with readable faces, winding lanes with a darker rim, layered trees, a slightly lower camera). No character, building, sign or clothing design was copied (2.4) | Default |
 
 Defaults apply unless changed. None of them blocks M0 to M3.
 
