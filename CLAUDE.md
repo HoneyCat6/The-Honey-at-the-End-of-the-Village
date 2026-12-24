@@ -51,6 +51,6 @@ A task is done only when `npm run check` passes. If it changes something on scre
 
 - For anything touching more than three files, show a short plan first.
 - Change balance numbers only with before and after output from `npm run balance`.
-- Work on a branch per milestone, with small commits. Do not push to `main` without asking, because it deploys the public site.
+- Commit finished work straight to `main` in small commits and push it. This deploys the public site, so `npm run check` and `npm run test:e2e` must pass first. Never force-push.
 - End each milestone with a plain explanation of what was built, how it works and what to test by hand.
 - If a PRD rule is unclear or contradicts another, stop and ask. When a decision changes, update `PRD.md` in the same commit.
