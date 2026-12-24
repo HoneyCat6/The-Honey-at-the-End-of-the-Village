@@ -1,6 +1,9 @@
 /** People, buildings and places outside the yard. North is -z, and every building faces +z. */
+import type { Look } from './looks.ts';
+import { child } from './looks.ts';
 import type { DecorId, PlantKind } from './rules.ts';
 import type { Box } from './yard.ts';
+import { palette as c } from './view.ts';
 import { yard } from './yard.ts';
 
 export const npcIds = ['nekjah', 'kakyam', 'ravi', 'meiling', 'suria', 'paksumat', 'zul'] as const;
@@ -45,6 +48,8 @@ export const buildings: Record<BuildingId, { chapter: number; boxes: Box[]; sign
 export const places = {
   board: { x: 25, z: -5 },
   hut: { x: 27, z: 21.5, width: 5, depth: 3 },
+  /** Zul's table, from Chapter 3. */
+  stall: { x: 40, z: 4, width: 1.8, depth: 0.8 },
   shed: { x: 41, z: 24 },
   river: { x: 18, z: 16.5, width: 90, depth: 5 },
   bridge: { x: 33, z: 15, width: 2.4, depth: 12 },
@@ -55,9 +60,28 @@ export const places = {
   /** Where Si Bulan waits while the player follows. */
   trail: [{ x: -17, z: 0.6 }, { x: -21, z: -0.8 }, { x: -25, z: 0.8 }],
   bearHome: { x: -18, z: -1.5 },
+  /** Where the rattan ball lies each morning. */
+  ball: { x: 2.3, z: -4.6 },
   junk: [{ x: -5, z: -4 }, { x: 4, z: -4 }, { x: 5, z: 1 }, { x: -5, z: 2 }, { x: 1, z: 4 }],
   clues: [{ x: 31.5, z: -4.6 }, { x: 18, z: -4.6 }, { x: 47, z: 2.5 }, { x: 16.5, z: 3.5 }],
 } as const;
+
+/** Each lights up when its building opens. */
+export const lamps: readonly (Spot & { building: BuildingId })[] = [
+  { building: 'hall', x: 17, z: 2 }, { building: 'hall', x: 26.5, z: 2 }, { building: 'workshop', x: 36, z: 2 },
+  { building: 'bridge', x: 30.5, z: 24 }, { building: 'bridge', x: 35.5, z: 24 }, { building: 'school', x: 45.5, z: 1.9 },
+];
+
+/** Families who come home with a building. They have no lines; they make the place lively. */
+export const townsfolk: readonly (Spot & { building: BuildingId; turn: number; look: Look; does: 'stand' | 'wave' | 'hop' })[] = [
+  { building: 'hall', x: 32.8, z: -4.7, turn: -1.5, look: { shirt: c.schoolBlue, lower: c.bark, hair: 'short', hairColor: '#4A3A30' }, does: 'stand' },
+  { building: 'hall', x: 18.4, z: 3, turn: 0.6, look: child(c.amber), does: 'hop' },
+  { building: 'workshop', x: 38.7, z: -4, turn: -0.5, look: child(c.hibiscus, 'long'), does: 'wave' },
+  { building: 'school', x: 44, z: 2.6, turn: 1, look: child(c.schoolBlue), does: 'hop' },
+  { building: 'school', x: 45.4, z: 3.4, turn: -1.8, look: child(c.hibiscus, 'tudung', c.white), does: 'wave' },
+  { building: 'school', x: 48, z: 3.2, turn: 0.2, look: child(c.lime, 'tudung', c.white), does: 'hop' },
+  { building: 'school', x: 42.6, z: 3.8, turn: 2.2, look: child(c.white), does: 'stand' },
+];
 
 /** Where everyone stands in the last scene. */
 export const finaleSpots: Record<NpcId, Spot> = {

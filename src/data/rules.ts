@@ -117,6 +117,8 @@ export const startRules: {
 /** Walking speed is in tiles per second; the rest is in tiles. */
 export const playerRules = {
   speed: 4,
+  /** Time to reach full speed, and to stop. */
+  easeSeconds: 0.1,
   radius: 0.35,
   /** How far in front of the player a tool works. */
   reach: 1,
@@ -124,6 +126,25 @@ export const playerRules = {
   aim: 1.1,
   /** People, signs and things on the ground can be used from this far away, in any direction. */
   near: 1.7,
+} as const;
+
+/** The room people and lamp posts take up, in tiles, and how high a ball can touch someone. */
+export const bodyRules = { person: 0.28, post: 0.1, height: 1 } as const;
+
+/** The rattan ball in the yard. Speeds are in tiles per second. */
+export const ballRules = {
+  size: 0.17,
+  gravity: 14,
+  /** Share of speed kept after hitting the ground or a wall. */
+  bounce: 0.55,
+  /** How long it takes to lose most of its speed. */
+  rollSeconds: 1.1,
+  /** Speed after a kick, and how much of it goes up, compared with the walking speed. */
+  kick: 1.7,
+  lift: 0.9,
+  mostSpeed: 9,
+  /** Slower than this it lies still. */
+  rest: 0.15,
 } as const;
 
 /** 6.4. Distances are shares of the hive's width. */
